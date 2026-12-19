@@ -429,6 +429,7 @@ function applyTimeOfDay(dist){
     windowMats.forEach(m => m.emissive.setRGB(1.0*n*0.9, 0.82*n*0.9, 0.55*n*0.9));
     lampGlowMat.color.setRGB(0.6+0.4*n, 0.54+0.36*n, 0.44+0.12*n);
     lampSpriteMat.opacity = 0.9*smooth(0.15,0.9,n);
+    roofLightMat.color.setRGB(0.78+0.22*n, 0.82+0.1*n, 0.9-0.2*n);
   }
 }
 
@@ -610,6 +611,36 @@ for(let side=-1; side<=1; side+=2){
     g.position.set(side*5.3, 0, 8 - i*PROP_STEP - (side>0?6:0));
     world.add(g); props.push(g);
   }
+}
+
+// station canopies: purely decorative roofs that pass over the tracks now and then
+const roofLightMat = new THREE.MeshBasicMaterial({color:0xcfd8e8});
+const ROOF_L = 40, ROOF_N = 3, ROOF_LOOP = 330;
+const roofGeo = (function(){
+  const p = [];
+  p.push(P(box(13.2,0.3,ROOF_L), 0x56688f, 0, 5.85, -ROOF_L/2));                       // slab
+  p.push(P(box(13.4,0.7,0.35), 0xffc61a, 0, 5.6, 0.1));                                  // yellow fascia at the front
+  p.push(P(box(13.4,0.7,0.35), 0xffc61a, 0, 5.6, -ROOF_L-0.1));
+  for(let z=-2; z>-ROOF_L; z-=4) p.push(P(box(12.8,0.35,0.4), 0x3a4766, 0, 5.55, z));    // ribs
+  [-1,1].forEach(sd => [-4,-14,-26,-36].forEach(z => {
+    p.push(P(box(0.5,5.7,0.5), 0x8d99ae, sd*6.2, 2.85, z));                             // pillars
+    p.push(P(box(0.8,0.3,0.8), 0x5d6778, sd*6.2, 0.15, z));
+    p.push(P(box(0.52,0.25,0.52), 0xe63946, sd*6.2, 1.2, z));                           // red band
+  }));
+  return mergeParts(p);
+})();
+const roofLightGeo = (function(){
+  const p = [];
+  [-3.3,0,3.3].forEach(x => { for(let z=-4; z>-ROOF_L; z-=6) p.push(P(box(1.1,0.06,2.2), 0xffffff, x, 5.35, z)); });
+  return mergeParts(p);
+})();
+const roofs = [];
+for(let i=0;i<ROOF_N;i++){
+  const g = new THREE.Group();
+  g.add(outlined(new THREE.Mesh(roofGeo, vcMat)));
+  g.add(new THREE.Mesh(roofLightGeo, roofLightMat));
+  g.position.z = -60 - i*ROOF_LOOP/ROOF_N;
+  world.add(g); roofs.push(g);
 }
 
 // =====================================================================
@@ -823,7 +854,7 @@ const S = {
   gapAcc:0, time:0, shake:0, deadT:0, pz:0, vz:0, vx:0, dust:0, pending:[], stumble:0, grace:0, stumbleObj:null, prevLane:1, avoidLane:-1, paused:false
 };
 const BASE_SPEED = 13, MAX_SPEED = 34;
-window.CityDash = {S, make:(t,l,z)=>{ const o = makeObstacle(t,l,z); obstacles.push(o); return o; }, obstacles:()=>obstacles, spawn:()=>spawnRow(), clear:()=>clearAll()};   // debugging hooks
+window.CityDash = {S, make:(t,l,z)=>{ const o = makeObstacle(t,l,z); obstacles.push(o); return o; }, obstacles:()=>obstacles, spawn:()=>spawnRow(), roofs, clear:()=>clearAll()};   // debugging hooks
 
 // =====================================================================
 //  particles (one Points object, additive)
@@ -1112,6 +1143,7 @@ function update(dt){
   nearB.forEach(b => { b.position.z += sdz; if(b.position.z > 14) b.position.z -= NEAR_LOOP; });
   farB.forEach(b  => { b.position.z += sdz*0.98; if(b.position.z > 10) b.position.z -= FAR_LOOP; });
   props.forEach(b => { b.position.z += sdz; if(b.position.z > 14) b.position.z -= PROP_LOOP; });
+  roofs.forEach(r => { r.position.z += sdz; if(r.position.z > ROOF_L + 14) r.position.z -= ROOF_LOOP + rand(-20,20); });
   clouds.forEach(c => { c.position.x += dt*1.6; if(c.position.x > 130) c.position.x = -130; });
 
   // blinking warning lights
