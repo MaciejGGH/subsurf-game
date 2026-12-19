@@ -270,14 +270,26 @@ function startGame(){
   initAudio();
   clearAll();
   Object.assign(S, {state:'play', speed:BASE_SPEED, dist:0, score:0, coins:0, lane:1, px:0, py:0, vy:0,
-    rolling:0, rollSpin:0, onGround:true, gapAcc:0, time:0, shake:0});
+    rolling:0, rollSpin:0, onGround:true, gapAcc:0, time:0, shake:0, pz:0, vz:0, vx:0});
   player.position.set(0,0,0); body.rotation.set(0,0,0); body.scale.set(1,1,1); body.position.set(0,0,0);
   spawnRow(-38);   // first obstacles show up within ~3 seconds
   $('overlay').classList.add('hidden');
   $('coinN').textContent = 0; $('score').textContent = 0;
 }
-function endGame(){
+function endGame(o){
   S.state = 'dead'; S.deadT = 0; S.shake = 0.5;
+  // stop the player from sinking into the obstacle: slide the whole scene back so its front face touches the player
+  const front = o.mesh.position.z + o.hl;
+  if(front > -0.3){
+    const shift = -0.3 - front;
+    obstacles.forEach(q => q.mesh.position.z += shift);
+    coins.forEach(q => q.mesh.position.z += shift);
+  }
+  // bump: thrown backwards (toward the camera) with a small hop; sideways if clipped from the side
+  S.vz = 7; S.pz = 0;
+  S.vy = 5; S.onGround = false;
+  S.vx = Math.abs(o.mesh.position.x - S.px) > 0.55 ? Math.sign(S.px - o.mesh.position.x)*2.5 : 0;
+  S.rolling = 0;
   sfx.crash();
   const sc = Math.floor(S.score);
   let isBest = false;
@@ -371,7 +383,7 @@ function update(dt){
         if(o.type==='train') hit = S.py < 3.0;
         else if(o.type==='low') hit = S.py < 0.9;
         else hit = (S.py + h > 1.2) && S.py < 1.9;
-        if(hit){ endGame(); break; }
+        if(hit){ endGame(o); break; }
       }
     }
     for(let i=coins.length-1;i>=0;i--){
@@ -388,6 +400,14 @@ function update(dt){
   } else if(S.state === 'dead'){
     S.deadT += dt;
     S.shake = Math.max(0, S.shake - dt);
+    // knocked-back physics
+    S.pz += S.vz*dt; S.vz = Math.max(0, S.vz - 22*dt);
+    S.px += S.vx*dt; S.vx *= Math.max(0, 1 - 6*dt);
+    S.px = Math.max(-LANE*1.5, Math.min(LANE*1.5, S.px));
+    if(!S.onGround){
+      S.vy -= GRAVITY*dt; S.py += S.vy*dt;
+      if(S.py <= 0){ S.py = 0; S.vy = 0; S.onGround = true; }
+    }
   } else { // menu: gentle idle scroll
     S.speed = 8;
   }
@@ -405,13 +425,25 @@ function update(dt){
   armL.rotation.x = -sw1*0.8; armR.rotation.x = sw1*0.8;
   if(!S.onGround && S.state==='play'){ armL.rotation.x = armR.rotation.x = -2.4; legL.rotation.x = -0.5; legR.rotation.x = 0.5; }
   const lean = (LANES[S.lane]-S.px)*0.15;
-  player.position.set(S.px, S.py, 0);
+  player.position.set(S.px, S.py, S.state==='dead' ? S.pz : 0);
   body.rotation.z = -lean;
   if(S.rolling > 0){
-    body.scale.y = 0.5; body.rotation.x = S.rollSpin*Math.PI*2;
-    body.position.y = 0.35 - 0.35*0; body.position.y = 0.2;
+    // duck: squash toward the feet and lean forward; never rotates below the ground
+    const t = S.rollSpin;                       // 0..1 over the slide
+    const k = Math.min(1, t*8, (1-t)*8);        // ease in/out of the crouch
+    body.scale.y = 1 - 0.48*k;
+    body.rotation.x = -0.45*k;  // negative = lean forward
+    body.position.y = 0;
+    legL.rotation.x = -0.6*k; legR.rotation.x = 0.6*k;
+    armL.rotation.x = armR.rotation.x = 0.9*k;
   } else { body.scale.y = 1; body.rotation.x = 0; body.position.y = 0; }
-  if(S.state==='dead'){ body.rotation.x = Math.max(-1.4, -S.deadT*5); body.position.y = 0; }
+  if(S.state==='dead'){
+    // collapse backwards onto the ground, limbs flopping out
+    const f = Math.min(1, S.deadT/0.45);
+    body.rotation.x = 1.45*f;   // +x rotation tips the head toward the camera (backwards) body.position.y = 0.12*f; body.scale.y = 1;
+    armL.rotation.x = armR.rotation.x = 2.4*f; legL.rotation.x = -0.3*f; legR.rotation.x = 0.4*f;
+    armL.rotation.z = 0.5*f; armR.rotation.z = -0.5*f;
+  } else { armL.rotation.z = armR.rotation.z = 0; }
 
   // coins bob handled by spin; camera
   const shx = S.shake>0 ? (Math.random()-0.5)*S.shake*0.8 : 0;
