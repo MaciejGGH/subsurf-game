@@ -235,8 +235,8 @@ function coinLine(lane, n, z0, y){
   for(let i=0;i<n;i++) makeCoin(lane, y||1.0, z0 - i*1.6);
 }
 
-function spawnRow(){
-  const z = SPAWN_Z;
+function spawnRow(zOverride){
+  const z = zOverride || SPAWN_Z;
   const d = Math.min(1, S.dist/1500); // difficulty 0..1
   const r = Math.random();
   const types = d<0.15 ? ['low','high','train'] : ['low','high','train','train'];
@@ -270,8 +270,9 @@ function startGame(){
   initAudio();
   clearAll();
   Object.assign(S, {state:'play', speed:BASE_SPEED, dist:0, score:0, coins:0, lane:1, px:0, py:0, vy:0,
-    rolling:0, rollSpin:0, onGround:true, gapAcc:-20, time:0, shake:0});
+    rolling:0, rollSpin:0, onGround:true, gapAcc:0, time:0, shake:0});
   player.position.set(0,0,0); body.rotation.set(0,0,0); body.scale.set(1,1,1); body.position.set(0,0,0);
+  spawnRow(-38);   // first obstacles show up within ~3 seconds
   $('overlay').classList.add('hidden');
   $('coinN').textContent = 0; $('score').textContent = 0;
 }
