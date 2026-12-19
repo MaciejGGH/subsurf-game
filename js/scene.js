@@ -131,6 +131,12 @@ const PH = [
   {top:0x4a3f9a, hor:0xffa86b, hs:0xffd2a8, hg:0x7a6580, hi:0.85, sc:0xff9a5a, si:0.8,  sunEl:0.06, sunCol:0xff8a3d, cloud:0xffc9a0, night:0.25},
   {top:0x0a0f2e, hor:0x2c3d85, hs:0x93a6ff, hg:0x2b3050, hi:0.62, sc:0x8fa4ff, si:0.4,  sunEl:-0.3, sunCol:0x8fa4ff, cloud:0x56669f, night:1}
 ];
+// Christmas palette: crisp winter day, rosy dusk, deep teal night
+const PH_X = [
+  {top:0x5a9be8, hor:0xe4f1ff, hs:0xf2f8ff, hg:0x9fb4d0, hi:0.98, sc:0xfff6e4, si:0.7,  sunEl:0.30, sunCol:0xfff8e0, cloud:0xffffff, night:0},
+  {top:0x6d4a9e, hor:0xffb4b8, hs:0xffd9e0, hg:0x8c7098, hi:0.88, sc:0xffa0a0, si:0.75, sunEl:0.06, sunCol:0xff9a8a, cloud:0xffd2d8, night:0.25},
+  {top:0x050d26, hor:0x1d4a68, hs:0x8fbfff, hg:0x253a58, hi:0.66, sc:0x9fc4ff, si:0.42, sunEl:-0.3, sunCol:0x9fc4ff, cloud:0x4f6f9a, night:1}
+];
 const PH_LEN = 1100;           // metres per phase
 let nightNow = -1;
 
@@ -184,7 +190,7 @@ const lerpHex = (ha, hb, k) => _a.setHex(ha).lerp(_b.setHex(hb), k);
 function applyTimeOfDay(dist){
   const p = dist/PH_LEN, i = Math.floor(p)%3, fr = p - Math.floor(p);
   const k = smooth(0.55, 1, fr);
-  const a = PH[i], b = PH[(i+1)%3];
+  const T = XMAS ? PH_X : PH, a = T[i], b = T[(i+1)%3];
   skyU.top.value.copy(lerpHex(a.top,b.top,k));
   const hor = lerpHex(a.hor,b.hor,k);
   skyU.hor.value.copy(hor);
@@ -212,3 +218,106 @@ function applyTimeOfDay(dist){
   }
 }
 
+
+
+// =====================================================================
+//  Christmas: falling snow + Santa's sleigh crossing the sky
+// =====================================================================
+const SNOW_N = 700, SNOW_X = 16, SNOW_Y = 20, SNOW_Z0 = -50, SNOW_Z1 = 10;
+const snowArr = new Float32Array(SNOW_N*3), snowVel = new Float32Array(SNOW_N*2);
+for(let i=0;i<SNOW_N;i++){
+  snowArr[i*3]   = rand(-SNOW_X,SNOW_X);
+  snowArr[i*3+1] = rand(0,SNOW_Y);
+  snowArr[i*3+2] = rand(SNOW_Z0,SNOW_Z1);
+  snowVel[i*2] = rand(1.6,3.2); snowVel[i*2+1] = rand(0,6.28);
+}
+const snowGeo = new THREE.BufferGeometry(); snowGeo.setAttribute('position', new THREE.BufferAttribute(snowArr,3));
+const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({map:glowTex, color:0xffffff, size:0.55, transparent:true, opacity:1, depthWrite:false}));
+snow.frustumCulled = false; scene.add(snow); xm(snow,'on');
+function updateSnow(dt, speed){
+  if(!XMAS) return;
+  const t = performance.now()*0.001;
+  for(let i=0;i<SNOW_N;i++){
+    const k = i*3;
+    snowArr[k+1] -= snowVel[i*2]*dt;
+    snowArr[k]   += Math.sin(t*0.8 + snowVel[i*2+1])*0.6*dt;
+    snowArr[k+2] += speed*dt;                       // the flakes rush past as you run
+    if(snowArr[k+1] < 0){ snowArr[k+1] = SNOW_Y; snowArr[k] = rand(-SNOW_X,SNOW_X); }
+    if(snowArr[k+2] > SNOW_Z1){ snowArr[k+2] = SNOW_Z0; snowArr[k] = rand(-SNOW_X,SNOW_X); }
+  }
+  snowGeo.attributes.position.needsUpdate = true;
+}
+
+// Santa, sleigh and four reindeer (built facing -x, i.e. flying to the left)
+const santaMat = toon({vertexColors:true, fog:false});
+const santaNoseMat = new THREE.MeshBasicMaterial({color:0xff2a2a, fog:false});
+const santa = new THREE.Group(); xm(santa,'on'); santa.visible = false;
+function santaPart(g, m){ const me = new THREE.Mesh(g, m); me.renderOrder = -5; m.depthTest = false; m.depthWrite = false; santa.add(me); return me; }
+const sleighGeo = mergeParts([
+  P(box(2.6,0.25,1.3), 0x7a1f1f, 0, 0.5, 0),                       // floor
+  P(box(2.6,0.7,0.14), 0xd7263d, 0, 0.95, 0.62),                    // sides
+  P(box(2.6,0.7,0.14), 0xd7263d, 0, 0.95, -0.62),
+  P(box(0.14,1.2,1.3), 0xd7263d, 1.25, 1.2, 0),                     // back rest
+  P(box(0.7,0.5,1.3), 0xd7263d, -1.35, 0.8, 0),                     // curled front
+  P(box(0.14,0.5,1.3), 0xffd23f, -1.7, 1.15, 0),
+  P(box(3.4,0.1,0.12), 0xffc61a, 0, 0.1, 0.55),                     // runners
+  P(box(3.4,0.1,0.12), 0xffc61a, 0, 0.1, -0.55),
+  P(box(0.1,0.4,0.1), 0xffc61a, -0.8, 0.3, 0.55), P(box(0.1,0.4,0.1), 0xffc61a, 0.8, 0.3, 0.55),
+  P(box(0.1,0.4,0.1), 0xffc61a, -0.8, 0.3, -0.55), P(box(0.1,0.4,0.1), 0xffc61a, 0.8, 0.3, -0.55),
+  P(sph(0.8,10,8), 0x8b5e3c, 0.75, 1.4, 0, {sy:0.9}),                // sack of presents
+  P(box(0.4,0.4,0.4), 0x3fa9f5, 0.35, 1.9, 0.3), P(box(0.36,0.36,0.36), 0x57c84d, 0.9, 2.0, -0.3),
+  P(box(0.9,1.0,0.8), 0xd7263d, -0.2, 1.4, 0),                       // Santa: coat
+  P(box(0.92,0.18,0.82), 0x222222, -0.2, 1.2, 0),                    // belt
+  P(box(0.1,0.7,0.84), 0xffffff, -0.65, 1.4, 0),                     // coat trim
+  P(sph(0.34,10,8), 0xffd2b0, -0.35, 2.1, 0),                        // head
+  P(box(0.2,0.3,0.5), 0xffffff, -0.6, 1.95, 0),                      // beard
+  P(cyl(0.02,0.36,0.7,8), 0xd7263d, -0.25, 2.6, 0, {rz:0.35}),      // hat
+  P(sph(0.13,8,6), 0xffffff, 0.0, 2.9, 0),
+  P(box(0.7,0.12,0.5), 0xffffff, -0.3, 2.35, 0),                     // hat band
+  P(box(0.1,0.1,0.5), 0x222222, -0.5, 1.45, 0)
+]);
+const deerGeo = mergeParts([
+  P(box(1.5,0.7,0.6), 0x8b5a2b, 0, 1.5, 0),                         // body
+  P(box(0.5,0.4,0.55), 0xf2e6d0, 0.5, 1.35, 0),                     // belly patch
+  P(box(0.14,0.8,0.16), 0x6b4423, -0.55, 0.75, 0.2), P(box(0.14,0.8,0.16), 0x6b4423, -0.55, 0.75, -0.2),
+  P(box(0.14,0.8,0.16), 0x6b4423, 0.55, 0.75, 0.2), P(box(0.14,0.8,0.16), 0x6b4423, 0.55, 0.75, -0.2),
+  P(box(0.4,0.9,0.3), 0x8b5a2b, -0.85, 2.0, 0, {rz:-0.35}),         // neck
+  P(box(0.6,0.4,0.4), 0x8b5a2b, -1.25, 2.4, 0),                     // head
+  P(box(0.1,0.35,0.06), 0xdcc08a, -1.3, 2.85, 0.12, {rz:0.3}), P(box(0.1,0.35,0.06), 0xdcc08a, -1.3, 2.85, -0.12, {rz:0.3}),
+  P(box(0.08,0.5,0.06), 0xdcc08a, -1.2, 3.1, 0.14, {rz:-0.3}), P(box(0.08,0.5,0.06), 0xdcc08a, -1.2, 3.1, -0.14, {rz:-0.3}),
+  P(box(0.3,0.08,0.08), 0xdcc08a, -1.35, 3.25, 0.22), P(box(0.3,0.08,0.08), 0xdcc08a, -1.35, 3.25, -0.22),
+  P(box(0.2,0.2,0.1), 0x6b4423, 0.78, 1.8, 0),                      // tail
+  P(box(0.9,0.12,0.5), 0xd7263d, -0.55, 1.9, 0)                     // harness
+]);
+const sleighMesh = santaPart(sleighGeo, santaMat);
+const deer = [];
+for(let i=0;i<4;i++){ const d = santaPart(deerGeo, santaMat); d.position.x = -4.6 - i*2.6; deer.push(d); }
+const ropeGeo = mergeParts([P(box(11.0,0.06,0.06), 0xc9a24a, -6.0, 1.7, 0.18), P(box(11.0,0.06,0.06), 0xc9a24a, -6.0, 1.7, -0.18)]);
+santaPart(ropeGeo, santaMat);
+const noseX = -4.6 - 3*2.6 - 1.55;
+const nose = santaPart(new THREE.SphereGeometry(0.16,8,6), santaNoseMat); nose.position.set(noseX, 2.35, 0);
+const noseGlow = new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex, color:0xff3030, transparent:true, depthWrite:false, depthTest:false, fog:false, blending:THREE.AdditiveBlending}));
+noseGlow.scale.set(3,3,1); noseGlow.position.set(noseX, 2.35, 0.3); noseGlow.renderOrder = -4; santa.add(noseGlow);
+const sparkMat = new THREE.SpriteMaterial({map:glowTex, color:0xffe9a0, transparent:true, depthWrite:false, depthTest:false, fog:false, blending:THREE.AdditiveBlending});
+for(let i=0;i<8;i++){ const s = new THREE.Sprite(sparkMat); s.scale.setScalar(1.6 - i*0.15); s.position.set(2.2 + i*1.6, 0.4 + (i%2)*0.5, 0); s.renderOrder = -4; santa.add(s); }
+santa.scale.setScalar(3.2);
+skyGroup.add(santa);
+
+const SANTA_Y = 25, SANTA_Z = -95, SANTA_SPAN = 150, SANTA_SPEED = 17;
+let santaTimer = 6, santaFly = false;           // seconds until the next fly-by; first one comes soon
+function updateSanta(dt){
+  if(!XMAS){ santa.visible = false; santaFly = false; return; }
+  if(!santaFly){
+    santaTimer -= dt;
+    if(santaTimer <= 0){ santaFly = true; santa.position.set(SANTA_SPAN, SANTA_Y, SANTA_Z); santa.visible = true; sfx.sleigh(); }
+    return;
+  }
+  santa.position.x -= SANTA_SPEED*dt;
+  const t = performance.now()*0.001;
+  santa.position.y = SANTA_Y + Math.sin(t*1.6)*1.6;
+  santa.rotation.z = Math.sin(t*1.6 + 0.5)*0.05;
+  deer.forEach((d,i) => { d.position.y = Math.sin(t*5 + i*0.9)*0.25; d.rotation.z = Math.sin(t*5 + i*0.9)*0.06; });
+  nose.position.y = 2.35 + deer[3].position.y; noseGlow.position.y = nose.position.y;
+  noseGlow.material.opacity = 0.7 + 0.3*Math.sin(t*9);
+  if(santa.position.x < -SANTA_SPAN){ santaFly = false; santa.visible = false; santaTimer = rand(25,45); }
+}

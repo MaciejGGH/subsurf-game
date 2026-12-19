@@ -204,6 +204,22 @@ document.addEventListener('visibilitychange', () => {
 //  update
 // =====================================================================
 const PLAYER_HALF_W = 0.35;
+function setTheme(on, save){
+  XMAS = on;
+  document.body.classList.toggle('xmas', on);
+  document.querySelectorAll('.tchip').forEach(c => c.classList.toggle('sel', (c.dataset.t === 'xmas') === on));
+  scene.traverse(o => { if(o.userData.xm) o.visible = (o.userData.xm === 'on') === on; });
+  ground.material.map = on ? snowGroundTex : concreteTex; ground.material.needsUpdate = true;
+  bedMat.map = on ? bedSnowTex : bedTex; bedMat.needsUpdate = true;
+  santa.visible = false; santaFly = false; santaTimer = 5;
+  nightNow = -1; applyTimeOfDay(S.dist);
+  if(save){ try{ localStorage.setItem('citydash_theme', on ? 'xmas' : 'city'); }catch(_){} }
+}
+document.querySelectorAll('.tchip').forEach(c => c.addEventListener('click', e => {
+  setTheme(c.dataset.t === 'xmas', true);
+  initAudio(); if(XMAS) sfx.coin(); else tone(660,0.08,'triangle',0.08,880); e.currentTarget.blur();
+}));
+
 function update(dt){
   S.time += dt;
   if(S.state === 'play'){
@@ -292,6 +308,9 @@ function update(dt){
   props.forEach(b => { b.position.z += sdz; if(b.position.z > 14) b.position.z -= PROP_LOOP; });
   roofs.forEach(r => { r.position.z += sdz; if(r.position.z > ROOF_L + 14) r.position.z -= ROOF_LOOP + rand(-150,150); });
   clouds.forEach(c => { c.position.x += dt*1.6; if(c.position.x > 130) c.position.x = -130; });
+
+  // Christmas: snow, twinkling lights, Santa
+  if(XMAS){ updateSnow(dt, S.state==='dead' ? 0 : S.speed*0.9); twinkleBulbs(S.time); updateSanta(dt); }
 
   // blinking warning lights
   const bl = 0.35 + 0.65*(0.5+0.5*Math.sin(S.time*9));
@@ -387,5 +406,5 @@ function frame(ts){
     }
   }
 }
-applyTimeOfDay(0);
+setTheme(XMAS, false);
 requestAnimationFrame(frame);

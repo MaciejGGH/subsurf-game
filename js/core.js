@@ -10,6 +10,12 @@ const pick = a => a[Math.floor(Math.random()*a.length)];
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 const smooth = (a,b,v) => { const t = clamp((v-a)/(b-a),0,1); return t*t*(3-2*t); };
 let best = 0;
+// ---------- Christmas theme flag (chosen in the start menu; default on from 1 Dec to 6 Jan) ----------
+let XMAS = (function(){
+  try { const t = localStorage.getItem('citydash_theme'); if(t) return t === 'xmas'; } catch(e){}
+  const d = new Date(), m = d.getMonth(); return m === 11 || (m === 0 && d.getDate() <= 6);
+})();
+const xm = (o, mode) => { o.userData.xm = mode; return o; };   // 'on' = Christmas only, 'off' = normal city only
 try { best = +localStorage.getItem('citydash_best') || 0; } catch(e){}
 $('best').textContent = 'Best ' + best;
 
@@ -160,7 +166,16 @@ $('btnSfx').addEventListener('click', e => {
   initAudio(); applyVolumes(); if(sfxOn) sfx.coin(); e.currentTarget.blur();
 });
 const sfx = {
-  coin: () => { tone(988,0.07,'square',0.06); setTimeout(()=>tone(1319,0.12,'square',0.06),60); },
+  coin: () => {
+    if(XMAS){                                   // sleigh-bell jingle
+      const f = 1500 + Math.random()*500;
+      tone(f,0.28,'sine',0.05); tone(f*1.5,0.22,'triangle',0.035);
+      setTimeout(()=>{ tone(f*1.25,0.3,'sine',0.045); tone(f*2,0.2,'triangle',0.03); },55);
+      return;
+    }
+    tone(988,0.07,'square',0.06); setTimeout(()=>tone(1319,0.12,'square',0.06),60);
+  },
+  sleigh: () => { for(let i=0;i<14;i++) setTimeout(()=>{ tone(2200+Math.random()*1200,0.14,'triangle',0.03); if(i%3===0) tone(1700,0.2,'sine',0.025); }, i*210); },
   jump: () => tone(300,0.18,'sine',0.12,650),
   roll: () => tone(400,0.15,'sine',0.1,150),
   lane: () => tone(220,0.06,'triangle',0.08,330),

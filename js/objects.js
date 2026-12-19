@@ -4,7 +4,7 @@
 // =====================================================================
 //  obstacles & coins geometry
 // =====================================================================
-function buildTrain(cb, ca){
+function buildTrain(cb, ca, snowy){
   const p = [];
   p.push(P(box(1.7,0.5,7.4), 0x23262b, 0, 0.35, 0));
   [-2.6,2.6].forEach(sz => {
@@ -23,6 +23,8 @@ function buildTrain(cb, ca){
     p.push(P(box(0.06,0.5,0.06), 0x2a2d33, side*1.02, 1.0, 0));       // door seam
   });
   p.push(P(box(1.7,0.18,7.6), 0x8e949c, 0, 3.08, 0));                  // roof
+  if(snowy){ p.push(P(box(1.8,0.12,7.5), 0xffffff, 0, 3.23, 0)); [-3.2,3.2].forEach(z => p.push(P(box(1.9,0.1,0.9), 0xffffff, 0, 3.17, z)));
+             for(let i=0;i<7;i++) p.push(P(sph(0.1,6,5), i%2 ? 0xffd23f : 0xff3b3b, -0.65+(i%3)*0.65, 3.36, -3 + i)); }   // snow + a few baubles
   [-2.4,0,2.4].forEach(z => p.push(P(box(1.0,0.32,1.4), 0xc2c8d0, 0, 3.32, z)));
   [-1.2,1.2].forEach(z => p.push(P(box(0.5,0.2,0.5), 0x6c727a, 0.3, 3.25, z)));
   // front
@@ -42,6 +44,8 @@ const trainGlowGeo = mergeParts([
 ]);
 const trainColors = [[0xd7263d,0xffffff],[0x1b998b,0xffd166],[0x2e86ab,0xffffff],[0xf46036,0x222222],[0x7a3fb0,0xffd166]];
 const trainGeos = trainColors.map(c => buildTrain(c[0], c[1]));
+const xmasTrainColors = [[0xd7263d,0xffffff],[0x1f8a4c,0xffd166],[0xb3122a,0xf2e9c9],[0x14653a,0xffffff],[0xd7263d,0x1f8a4c],[0x1f8a4c,0xd7263d]];
+const xmasTrainGeos = xmasTrainColors.map(c => buildTrain(c[0], c[1], true));
 
 const lowGeo = (function(){
   const p = [];
@@ -77,7 +81,7 @@ function makeObstacle(type, lane, z){
   const g = new THREE.Group();
   let hl = 0.4, move = 0;
   if(type==='train'){
-    g.add(outlined(new THREE.Mesh(pick(trainGeos), vcMat)));
+    g.add(outlined(new THREE.Mesh(pick(XMAS ? xmasTrainGeos : trainGeos), vcMat)));
     g.add(new THREE.Mesh(trainGlowGeo, glowMat));
     hl = 4;
   } else if(type==='low'){

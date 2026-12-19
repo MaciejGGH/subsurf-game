@@ -55,12 +55,12 @@
   button.shopact.poor{background:linear-gradient(#6b7388,#4f566b);box-shadow:0 3px 0 #2c3142;opacity:.85}
   button.shopact.own{background:linear-gradient(#5b7cc4,#3d5aa6);box-shadow:0 3px 0 #263c78}
   button.shopact.wearing{background:linear-gradient(#ffd93d,#ffb300);color:#3a2300;text-shadow:none;box-shadow:0 3px 0 #a86f00}
-  #chars{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;align-items:center}
-  #charsLabel{width:100%;font-size:18px;opacity:.9;text-shadow:0 2px 0 rgba(0,0,0,.4)}
-  button.chip{font-size:22px;padding:8px 24px;border-radius:30px;background:rgba(20,32,70,.65);border:3px solid rgba(255,255,255,.35);
+  #chars,#themes{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;align-items:center}
+  #charsLabel,#themesLabel{width:100%;font-size:18px;opacity:.9;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+  button.chip,button.tchip{font-size:22px;padding:8px 24px;border-radius:30px;background:rgba(20,32,70,.65);border:3px solid rgba(255,255,255,.35);
     box-shadow:0 4px 0 rgba(0,0,0,.35);letter-spacing:.5px}
-  button.chip.sel{background:linear-gradient(#ffd93d,#ffb300);color:#3a2300;border-color:#fff;text-shadow:none;box-shadow:0 4px 0 #a86f00,0 0 16px rgba(255,210,60,.6)}
-  button.chip:active{transform:translateY(3px)}
+  button.chip.sel,button.tchip.sel{background:linear-gradient(#ffd93d,#ffb300);color:#3a2300;border-color:#fff;text-shadow:none;box-shadow:0 4px 0 #a86f00,0 0 16px rgba(255,210,60,.6)}
+  button.chip:active,button.tchip:active{transform:translateY(3px)}
   #toggles{position:fixed;right:calc(env(safe-area-inset-right) + 14px);top:calc(env(safe-area-inset-top) + 68px);display:flex;gap:10px}
   .tog{width:46px;height:46px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0;
     background:rgba(10,18,40,.5);border:2px solid rgba(255,255,255,.28);box-shadow:0 3px 0 rgba(0,0,0,.35);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
@@ -69,3 +69,9 @@
   .tog .slash{display:none;stroke:#ff6b5a}
   .tog.off svg:not(.x){opacity:.45}
   .tog.off .slash{display:block}
+
+  /* ---- Christmas theme ---- */
+  body.xmas h1{color:#fff;text-shadow:0 3px 0 #e63946,0 6px 0 #c1272d,0 9px 0 #8a1820,0 14px 22px rgba(0,0,0,.45)}
+  body.xmas #play{background:linear-gradient(#3fcf6e,#1f9a4f);box-shadow:0 7px 0 #136b34,0 12px 18px rgba(0,0,0,.35)}
+  body.xmas #play:active{box-shadow:0 2px 0 #136b34}
+  body.xmas #overlay,body.xmas #pauseOverlay{background:radial-gradient(ellipse at 50% 40%,rgba(20,50,70,.4),rgba(8,14,34,.78))}

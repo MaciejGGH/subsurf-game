@@ -24,6 +24,13 @@ const concreteTex = scrolling(canvasTex(256,256,(ctx,w,h)=>{
   ctx.fillStyle = 'rgba(70,76,84,0.55)';
   ctx.fillRect(0,0,w,3); ctx.fillRect(0,0,3,h); ctx.fillRect(0,h/2,w,2); ctx.fillRect(w/2,0,2,h);
 }, 120/8, 270/8), 8);
+const snowGroundTex = scrolling(canvasTex(256,256,(ctx,w,h)=>{
+  ctx.fillStyle = '#eef4fb'; ctx.fillRect(0,0,w,h);
+  noiseDots(ctx,w,h,500,226,246,3);
+  for(let i=0;i<10;i++){ ctx.fillStyle='rgba(150,175,215,0.13)'; ctx.fillRect(Math.random()*w,Math.random()*h,rand(24,80),rand(24,80)); }
+  ctx.fillStyle = 'rgba(150,170,205,0.35)';
+  ctx.fillRect(0,0,w,2); ctx.fillRect(0,0,2,h); ctx.fillRect(0,h/2,w,1); ctx.fillRect(w/2,0,1,h);
+}, 120/8, 270/8), 8);
 const ground = new THREE.Mesh(box(120,0.2,270), toon({map:concreteTex}));
 ground.position.set(0,-0.1,-110); world.add(ground);
 
@@ -36,6 +43,15 @@ const bedTex = scrolling(canvasTex(128,256,(ctx,w,h)=>{
     ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(w*0.08, y0+22, w*0.84, 4);
     ctx.fillStyle = '#6a4d37'; for(let i=0;i<5;i++) ctx.fillRect(w*0.1+Math.random()*w*0.78, y0+6+Math.random()*14, rand(8,24), 1);
     ctx.fillStyle = '#9aa1a8'; [0.21,0.79].forEach(fx => ctx.fillRect(w*fx-7, y0+5, 14, 18));   // rail plates
+  });
+}, 1, 270/5), 5);
+const bedSnowTex = scrolling(canvasTex(128,256,(ctx,w,h)=>{
+  ctx.fillStyle = '#c9d3df'; ctx.fillRect(0,0,w,h);
+  noiseDots(ctx,w,h,260,205,240,5);
+  [0, h/2].forEach(y0 => {
+    ctx.fillStyle = '#5a4332'; ctx.fillRect(w*0.08, y0+4, w*0.84, 20);
+    ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillRect(w*0.08, y0+4, w*0.84, 7);         // snow on the sleepers
+    ctx.fillStyle = '#9aa1a8'; [0.21,0.79].forEach(fx => ctx.fillRect(w*fx-7, y0+5, 14, 18));
   });
 }, 1, 270/5), 5);
 const bedGeo = box(1.9,0.22,270), bedMat = toon({map:bedTex});
@@ -115,6 +131,28 @@ function roofParts(w, d, h){
   }
   return parts;
 }
+// ---------- Christmas decorations ----------
+const snowMat = toon({color:0xf6f9ff});
+const bulbMats = [0xff3b3b,0x3bff6a,0xffd23f,0x4db8ff].map(c => new THREE.MeshBasicMaterial({color:c}));
+const bulbBase = bulbMats.map(m => m.color.clone());
+// points: [[x,y,z],...] -> group of 4 merged meshes (one per bulb colour)
+function bulbString(pts, size){
+  const g = new THREE.Group(), sz = size||0.24;
+  for(let k=0;k<4;k++){
+    const parts = pts.filter((_,i) => i%4===k).map(p => P(box(sz,sz*1.2,sz), 0xffffff, p[0], p[1], p[2]));
+    if(parts.length) g.add(new THREE.Mesh(mergeParts(parts), bulbMats[k]));   // vertex colour is multiplied away: material colour wins
+  }
+  return xm(g,'on');
+}
+function twinkleBulbs(t){
+  bulbMats.forEach((m,i) => m.color.copy(bulbBase[i]).multiplyScalar(0.45 + 0.55*(0.5+0.5*Math.sin(t*3.2 + i*1.7))));
+}
+function perimeter(w, d, y, step){
+  const pts = [], hx = w/2+0.14, hz = d/2+0.14;
+  for(let x=-hx; x<=hx; x+=step){ pts.push([x,y,hz],[x,y,-hz]); }
+  for(let z=-hz+step; z<hz; z+=step){ pts.push([hx,y,z],[-hx,y,z]); }
+  return pts;
+}
 function makeBuilding(far){
   const w = far ? rand(10,14) : rand(5,8), d = far ? rand(9,12) : rand(6,8);
   const h = far ? 3*Math.round(rand(10,16)) : 3*Math.round(rand(3,8));
@@ -125,6 +163,15 @@ function makeBuilding(far){
   const g = new THREE.Group();
   const body = new THREE.Mesh(box(w,h,d), m); body.position.y = h/2; if(!far) outlined(body); g.add(body);
   g.add(new THREE.Mesh(mergeParts(roofParts(w,d,h)), vcMat));
+  // Christmas: snow on the roof, string lights under the eaves
+  const cap = new THREE.Mesh(box(w+0.4,0.22,d+0.4), snowMat); cap.position.y = h+0.58; g.add(xm(cap,'on'));
+  const cap2 = new THREE.Mesh(box(w-0.5,0.16,d-0.5), snowMat); cap2.position.y = h+0.75; g.add(xm(cap2,'on'));
+  if(!far){
+    g.add(bulbString(perimeter(w,d,h-0.35,0.75)));
+    g.add(bulbString(perimeter(w,d,2.85,0.9)));
+  } else {
+    g.add(bulbString(perimeter(w,d,h-0.4,1.4), 0.4));
+  }
   g.userData.w = w;
   return g;
 }
@@ -162,6 +209,24 @@ const treeGeo = mergeParts([
   P(new THREE.IcosahedronGeometry(0.8,0),  0x57b856, 0.15, 3.05, 0.1),
   P(new THREE.IcosahedronGeometry(0.55,0), 0x6fcf63, -0.2, 3.6, -0.1)
 ]);
+const xtreeGeo = (function(){
+  const p = [P(cyl(0.14,0.18,0.9,6), 0x6d4c2f, 0, 0.45, 0)];
+  [[1.25,1.2,0.95,0x1d7a3a],[1.0,2.0,0.9,0x249347],[0.75,2.75,0.85,0x2bab53],[0.5,3.45,0.8,0x33c260]].forEach(([r,y,h,c]) => {
+    p.push(P(cyl(0.02,r,h,8), c, 0, y, 0));
+    p.push(P(cyl(0.02,r*0.55,h*0.4,8), 0xffffff, 0, y+h*0.3, 0));              // snow on the boughs
+  });
+  [[0.75,1.0,0.55,0xff3b3b],[-0.7,1.35,0.4,0xffd23f],[0.35,1.9,-0.7,0x4db8ff],[-0.5,2.1,0.55,0xff3b3b],[0.45,2.7,0.35,0xffd23f],[-0.25,2.95,-0.4,0xff7ad9],[0.2,3.5,0.3,0x4db8ff]]
+    .forEach(([x,y,z,c]) => p.push(P(sph(0.13,6,5), c, x, y, z)));
+  p.push(P(new THREE.OctahedronGeometry(0.28,0), 0xffd23f, 0, 4.05, 0, {sy:1.3}));   // star
+  return mergeParts(p);
+})();
+const wreathGeo = mergeParts([
+  P(new THREE.TorusGeometry(0.34,0.1,6,12), 0x1f8a4c, 0, 0, 0),
+  P(box(0.34,0.14,0.06), 0xd7263d, -0.1, -0.32, 0.06, {rz:0.5}), P(box(0.34,0.14,0.06), 0xd7263d, 0.1, -0.32, 0.06, {rz:-0.5}),
+  P(sph(0.07,6,5), 0xffd23f, 0, -0.3, 0.1)
+]);
+const lampBulbs = [];
+for(let i=0;i<8;i++) lampBulbs.push([0.1+i*0.13, 3.7+ (i%2?-0.12:-0.02), 0.07]);
 const PROP_N = 10, PROP_STEP = 12, PROP_LOOP = PROP_N*PROP_STEP;
 const props = [];
 for(let side=-1; side<=1; side+=2){
@@ -172,9 +237,15 @@ for(let side=-1; side<=1; side+=2){
       g.add(new THREE.Mesh(lampGeo, vcMat));
       const gl = new THREE.Mesh(lampGlowGeo, lampGlowMat); gl.position.set(1.0,3.62,0); g.add(gl);
       const sp = new THREE.Sprite(lampSpriteMat); sp.scale.set(3.2,3.2,1); sp.position.set(1.0,3.4,0); g.add(sp);
+      const wr = new THREE.Mesh(wreathGeo, vcMat); wr.position.set(0, 2.7, 0.14); g.add(xm(wr,'on'));
+      g.add(bulbString(lampBulbs, 0.12));
       g.scale.x = -side;       // arm reaches over the tracks
     } else {
-      g.add(outlined(new THREE.Mesh(treeGeo, vcMat))); g.rotation.y = rand(0,6.28);
+      g.add(xm(outlined(new THREE.Mesh(treeGeo, vcMat)),'off'));
+      g.add(xm(outlined(new THREE.Mesh(xtreeGeo, vcMat)),'on'));
+      const gs = new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex, color:0xffe27a, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, opacity:0.8}));
+      gs.scale.set(1.6,1.6,1); gs.position.y = 4.05; g.add(xm(gs,'on'));
+      g.rotation.y = rand(0,6.28);
     }
     g.position.set(side*5.3, 0, 8 - i*PROP_STEP - (side>0?6:0));
     world.add(g); props.push(g);
@@ -208,6 +279,10 @@ for(let i=0;i<ROOF_N;i++){
   const g = new THREE.Group();
   g.add(outlined(new THREE.Mesh(roofGeo, vcMat)));
   g.add(new THREE.Mesh(roofLightGeo, roofLightMat));
+  const rs = new THREE.Mesh(box(13.0,0.3,ROOF_L), snowMat); rs.position.set(0,6.13,-ROOF_L/2); g.add(xm(rs,'on'));
+  const cb = []; for(let z=-1; z>-ROOF_L; z-=1.6){ cb.push([-6.6,5.35,z],[6.6,5.35,z]); }
+  for(let x=-6.4; x<=6.4; x+=1.0){ cb.push([x,5.35,0.25],[x,5.35,-ROOF_L-0.25]); }
+  g.add(bulbString(cb, 0.26));
   g.position.z = -90 - i*ROOF_LOOP/ROOF_N;
   world.add(g); roofs.push(g);
 }

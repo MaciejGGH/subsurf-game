@@ -2,6 +2,14 @@
 
 Newest changes first. Add a new entry at the top with each update.
 
+## Christmas theme
+- New **Theme** choice in the start menu: City or Christmas (remembered; on by default from 1 Dec to 6 Jan).
+- Snow falls all around, the ground and track bed are snowy, and roofs and station canopies wear snow caps.
+- Buildings, lamps and canopies are hung with twinkling string lights; lamps get wreaths and the roadside trees become decorated Christmas trees.
+- Trains are red and green with snow on the roof. Coins make a sleigh-bell jingle.
+- Every 25-45 seconds Santa's sleigh with four reindeer (Rudolph's nose glows) flies across the sky, with sleigh bells.
+- Winter sky colours for the day, sunset and night cycle.
+
 ## Code split into files
 - The game is no longer one big `index.html`. Styles are in `css/style.css` and the code is in six files under `js/`. The game itself plays exactly the same.
 
