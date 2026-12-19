@@ -134,7 +134,7 @@ try { best = +localStorage.getItem('citydash_best') || 0; } catch(e){}
 $('best').textContent = 'Best ' + best;
 
 // =====================================================================
-//  audio (generated, no files)
+//  audio (SFX generated; music is a recorded track with a generated fallback)
 // =====================================================================
 let actx = null, musicGain = null, sfxGain = null, noiseBuf = null;
 let musicOn = true, sfxOn = true, duck = 1;
@@ -160,7 +160,7 @@ function initAudio(){
       applyVolumes();
     }
     if(actx.state === 'suspended') actx.resume();
-    startMusic();
+    startMusic(); loadTrack();
   } catch(e){}
 }
 function tone(f, dur, type, vol, f2){
@@ -222,9 +222,50 @@ function musicTick(){
   while(mNext < actx.currentTime + 0.2){ scheduleStep(mStep++, mNext); mNext += STEP_T; }
 }
 function startMusic(){
-  if(mTimer || !actx) return;
+  if(mTimer || trackSrc || !actx) return;
   mNext = actx.currentTime + 0.05;
   mTimer = setInterval(musicTick, 50);
+}
+
+// ---------- music: recorded track (music/rock_rythm.mp3), looped seamlessly.
+// The chiptune above plays until the file has loaded and stays as the fallback if it can't.
+const TRACK_URL = 'music/rock_rythm.mp3', TRACK_FADE = 2.0;   // seconds of tail<->head crossfade
+let trackSrc = null, trackLoading = false;
+function makeLoopBuffer(buf){
+  const sr = buf.sampleRate, ch = buf.numberOfChannels, n = buf.length;
+  const data = []; for(let c=0;c<ch;c++) data.push(buf.getChannelData(c));
+  // trim silence (and encoder padding) at both ends
+  const TH = 0.01; let a = 0, b = n-1;
+  const loud = i => { for(let c=0;c<ch;c++) if(Math.abs(data[c][i]) > TH) return true; return false; };
+  while(a < n && !loud(a)) a++;
+  while(b > a && !loud(b)) b--;
+  const len = b - a + 1;
+  const C = Math.min(Math.floor(TRACK_FADE*sr), Math.floor(len/3));
+  const L = len - C;                         // looped length
+  const out = actx.createBuffer(ch, L, sr);
+  for(let c=0;c<ch;c++){
+    const o = out.getChannelData(c), x = data[c];
+    for(let i=0;i<L;i++){
+      if(i >= C){ o[i] = x[a+i]; continue; }
+      const k = (i+0.5)/C, fin = Math.sin(k*Math.PI/2), fout = Math.cos(k*Math.PI/2);
+      o[i] = x[a+i]*fin + x[a+L+i]*fout;     // head fades in while the tail (the track's real ending) fades out
+    }
+  }
+  return out;
+}
+function loadTrack(){
+  if(trackLoading || trackSrc || !actx) return;
+  trackLoading = true;
+  fetch(TRACK_URL).then(r => { if(!r.ok) throw 0; return r.arrayBuffer(); })
+    .then(ab => new Promise((res, rej) => actx.decodeAudioData(ab, res, rej)))
+    .then(buf => {
+      const src = actx.createBufferSource();
+      src.buffer = makeLoopBuffer(buf); src.loop = true;
+      src.connect(musicGain); src.start();
+      trackSrc = src;
+      if(mTimer){ clearInterval(mTimer); mTimer = null; }   // retire the chiptune
+    })
+    .catch(() => { trackLoading = false; });                 // keep the chiptune
 }
 function setToggle(btn, on){ btn.classList.toggle('off', !on); }
 setToggle($('btnMusic'), musicOn); setToggle($('btnSfx'), sfxOn);
