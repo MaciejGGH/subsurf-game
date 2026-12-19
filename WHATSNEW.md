@@ -2,6 +2,30 @@
 
 Newest changes first. Add a new entry at the top with each update.
 
+## Pause button
+- A big orange pause button (top left, under the score) freezes the game. The pause screen has Resume and Restart.
+- The keys P and Esc also pause and resume. Music and sound are paused too.
+- The game pauses by itself when you switch tabs or apps.
+
+## Fairer moving trains
+- A moving train now starts further away so it reaches you at the same moment a standing train of its row would. Rows with moving trains are always passable, with a free lane or a barrier you can jump or roll under.
+- The lane of a moving train is kept clear in the next row, so it can no longer clip through other obstacles.
+
+## Dizzy side bumps
+- Brushing the side of a train while changing lane no longer ends the run. The runner stumbles, gets dizzy for about 1.6 seconds and is knocked back into the lane it came from. Stars circle the head, the body sways and the head lolls. You lose a little speed.
+- Hitting something else while still dizzy ends the run. Head-on hits with a train or barrier still crash right away.
+
+## Moving trains
+- After the first ~150 m, about 4 in 10 trains drive toward you on their own, faster than the scenery. Their headlights flash so you can tell them apart.
+
+## Straight arrow
+- The yellow arrow on the overhead gantry is now a flat, symmetric arrow pointing straight down. It was lopsided before.
+
+## Cartoon look
+- Cel (toon) shading with flat light steps replaces the smooth lighting.
+- Dark ink outlines on the character, trains, barriers, gantries, trees and nearby buildings.
+- A bigger cartoon head on the character, flatter painted textures for the ground and tracks, and more saturated building and sky colors.
+
 ## Music and sound toggles
 - Added a generated chiptune music loop (bass, arpeggio, drums and a lead melody). No audio files are needed.
 - Two round buttons at the top right switch music and sound effects on or off independently. Your choice is remembered on your device.

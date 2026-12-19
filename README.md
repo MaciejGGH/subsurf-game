@@ -6,13 +6,17 @@ A Subway Surfers-style 3D endless runner that runs in the browser, on phones inc
 
 ## How to play
 
+Pick a Boy or Girl runner on the start screen (the choice is remembered).
+
 | Action | Touch | Keyboard |
 |---|---|---|
 | Change lane | Swipe left / right | ← → or A / D |
 | Jump | Swipe up | ↑, W or Space |
 | Roll (duck) | Swipe down | ↓ or S |
+| Pause | Pause button (top left) | P or Esc |
 
-- Dodge trains by changing lane.
+- Dodge trains by changing lane. Some trains move toward you, and you can tell them by their flashing headlights.
+- Clipping the side of a train only makes you dizzy. Hit something else before you recover and it's over.
 - Jump over low barriers.
 - Roll under the tall red gantries.
 - Collect coins. The game speeds up as you run.

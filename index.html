@@ -28,9 +28,16 @@
     background:radial-gradient(circle at 35% 30%,#fff3a6,#ffc61a 55%,#e09a00);border:3px solid #c98400}
   #coins.pop{animation:pop .18s ease-out}
   @keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.25)}100%{transform:scale(1)}}
-  #overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  #overlay,#pauseOverlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
     background:radial-gradient(ellipse at 50% 40%,rgba(20,35,80,.45),rgba(8,12,30,.78));color:#fff;text-align:center;padding:24px;box-sizing:border-box}
-  #overlay.hidden{display:none}
+  #overlay.hidden,#pauseOverlay.hidden{display:none}
+  button.sec{font-size:20px;padding:9px 34px;background:linear-gradient(#5b7cc4,#3d5aa6);box-shadow:0 5px 0 #263c78,0 10px 16px rgba(0,0,0,.3)}
+  button.sec:active{box-shadow:0 1px 0 #263c78}
+  #btnPause{position:fixed;left:calc(env(safe-area-inset-left) + 14px);top:calc(env(safe-area-inset-top) + 92px);width:58px;height:58px;padding:0;
+    border-radius:50%;align-items:center;justify-content:center;font-size:0;
+    background:linear-gradient(#ff7a4d,#ff4d2a);border:3px solid rgba(255,255,255,.85);box-shadow:0 5px 0 #b8341a,0 8px 14px rgba(0,0,0,.35)}
+  #btnPause:active{transform:translateY(3px);box-shadow:0 2px 0 #b8341a}
+  #btnPause svg{width:28px;height:28px;fill:#fff}
   h1{margin:0;font-size:clamp(46px,14vw,78px);letter-spacing:2px;font-weight:400;color:#ffd23f;font-style:italic;
     text-shadow:0 3px 0 #ff8a1f,0 6px 0 #e8590c,0 9px 0 #a63d06,0 14px 22px rgba(0,0,0,.45);animation:bob 2.4s ease-in-out infinite}
   @keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-6px) rotate(-2deg)}}
@@ -41,6 +48,12 @@
     box-shadow:0 7px 0 #b8341a,0 12px 20px rgba(0,0,0,.35);cursor:pointer;touch-action:manipulation;text-shadow:0 2px 0 rgba(0,0,0,.25)}
   button:active{transform:translateY(5px);box-shadow:0 2px 0 #b8341a}
   #help{font-size:14px;opacity:.7}
+  #chars{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;align-items:center}
+  #charsLabel{width:100%;font-size:18px;opacity:.9;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+  button.chip{font-size:22px;padding:8px 24px;border-radius:30px;background:rgba(20,32,70,.65);border:3px solid rgba(255,255,255,.35);
+    box-shadow:0 4px 0 rgba(0,0,0,.35);letter-spacing:.5px}
+  button.chip.sel{background:linear-gradient(#ffd93d,#ffb300);color:#3a2300;border-color:#fff;text-shadow:none;box-shadow:0 4px 0 #a86f00,0 0 16px rgba(255,210,60,.6)}
+  button.chip:active{transform:translateY(3px)}
   #toggles{position:fixed;right:calc(env(safe-area-inset-right) + 14px);top:calc(env(safe-area-inset-top) + 68px);display:flex;gap:10px}
   .tog{width:46px;height:46px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0;
     background:rgba(10,18,40,.5);border:2px solid rgba(255,255,255,.28);box-shadow:0 3px 0 rgba(0,0,0,.35);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
@@ -61,10 +74,18 @@
 <div id="overlay">
   <h1 id="title">CITY DASH</h1>
   <div id="stats"></div>
+  <div id="chars"><div id="charsLabel">Choose your runner</div>
+    <button class="chip" data-c="boy">👦 Boy</button><button class="chip" data-c="girl">👧 Girl</button></div>
   <div id="sub">Swipe ← → to change lane, ↑ to jump, ↓ to roll.<br>Dodge trains, grab coins.</div>
   <button id="play">PLAY</button>
   <div id="help">Desktop: arrow keys or WASD</div>
 </div>
+<div id="pauseOverlay" class="hidden">
+  <h1>PAUSED</h1>
+  <button id="resume">RESUME</button>
+  <button id="restart" class="sec">RESTART</button>
+</div>
+<button id="btnPause" aria-label="Pause" title="Pause (P)" style="display:none"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg></button>
 <div id="toggles">
   <button class="tog" id="btnMusic" aria-label="Toggle music" title="Music"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="slash" d="M3 3l18 18"/></svg></button>
   <button class="tog" id="btnSfx" aria-label="Toggle sound effects" title="Sound effects"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/><path class="slash" d="M3 3l18 18"/></svg></button>
@@ -232,8 +253,14 @@ window.addEventListener('resize', resize); resize();
 const box = (w,h,d) => new THREE.BoxGeometry(w,h,d);
 const cyl = (rt,rb,h,s) => new THREE.CylinderGeometry(rt,rb,h,s||10);
 const sph = (r,ws,hs) => new THREE.SphereGeometry(r, ws||10, hs||8);
-const mat = (c, o) => new THREE.MeshLambertMaterial(Object.assign({color:c}, o||{}));
-const vcMat   = new THREE.MeshLambertMaterial({vertexColors:true});
+// cel shading: 3 flat light steps instead of smooth gradients
+const toonGrad = (function(){
+  const t = new THREE.DataTexture(new Uint8Array([105,185,255]), 3, 1, THREE.LuminanceFormat);
+  t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t;
+})();
+const toon = o => new THREE.MeshToonMaterial(Object.assign({gradientMap:toonGrad}, o));
+const mat = (c, o) => toon(Object.assign({color:c}, o||{}));
+const vcMat   = toon({vertexColors:true});
 const glowMat = new THREE.MeshBasicMaterial({vertexColors:true});
 
 // merge many coloured parts into ONE geometry (one draw call per object)
@@ -260,6 +287,35 @@ function mergeParts(parts){
   out.setAttribute('normal',   new THREE.Float32BufferAttribute(nor,3));
   out.setAttribute('color',    new THREE.Float32BufferAttribute(col,3));
   return out;
+}
+
+// ---------- cartoon ink outlines ----------
+function smoothNormals(geo){
+  if(geo.attributes.onorm || !geo.attributes.position) return;
+  const pa = geo.attributes.position, na = geo.attributes.normal, sum = new Map(), key = i =>
+    Math.round(pa.getX(i)*500)+','+Math.round(pa.getY(i)*500)+','+Math.round(pa.getZ(i)*500);
+  for(let i=0;i<pa.count;i++){
+    const k = key(i); let a = sum.get(k); if(!a){ a = [0,0,0]; sum.set(k,a); }
+    a[0]+=na.getX(i); a[1]+=na.getY(i); a[2]+=na.getZ(i);
+  }
+  const out = new Float32Array(pa.count*3);
+  for(let i=0;i<pa.count;i++){
+    const a = sum.get(key(i)), l = Math.hypot(a[0],a[1],a[2]) || 1;
+    out[i*3] = a[0]/l; out[i*3+1] = a[1]/l; out[i*3+2] = a[2]/l;
+  }
+  geo.setAttribute('onorm', new THREE.BufferAttribute(out,3));
+}
+const INK = 0x1a1433;
+const outlineMat = new THREE.MeshBasicMaterial({color:INK, side:THREE.BackSide});
+outlineMat.onBeforeCompile = sh => {
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>','#include <common>\nattribute vec3 onorm;')
+    .replace('#include <begin_vertex>','vec3 transformed = position + onorm*0.065;');
+};
+function outlined(mesh){
+  smoothNormals(mesh.geometry);
+  mesh.add(new THREE.Mesh(mesh.geometry, outlineMat));
+  return mesh;
 }
 
 // ---------- canvas texture toolkit ----------
@@ -292,7 +348,7 @@ const glowTex = glowTexture();
 //  time of day  (day -> sunset -> night -> day ... as you run farther)
 // =====================================================================
 const PH = [
-  {top:0x3a86ff, hor:0xcdeaff, hs:0xffffff, hg:0x8a98b4, hi:0.95, sc:0xfff1d0, si:0.75, sunEl:0.36, sunCol:0xfff4cc, cloud:0xffffff, night:0},
+  {top:0x2b78ff, hor:0xbfe6ff, hs:0xffffff, hg:0x8a98b4, hi:0.95, sc:0xfff1d0, si:0.75, sunEl:0.36, sunCol:0xfff4cc, cloud:0xffffff, night:0},
   {top:0x4a3f9a, hor:0xffa86b, hs:0xffd2a8, hg:0x7a6580, hi:0.85, sc:0xff9a5a, si:0.8,  sunEl:0.06, sunCol:0xff8a3d, cloud:0xffc9a0, night:0.25},
   {top:0x0a0f2e, hor:0x2c3d85, hs:0x93a6ff, hg:0x2b3050, hi:0.62, sc:0x8fa4ff, si:0.4,  sunEl:-0.3, sunCol:0x8fa4ff, cloud:0x56669f, night:1}
 ];
@@ -356,8 +412,8 @@ function applyTimeOfDay(dist){
   scene.fog.color.copy(hor);
   renderer.setClearColor(hor);
   hemi.color.copy(lerpHex(a.hs,b.hs,k)); hemi.groundColor.copy(lerpHex(a.hg,b.hg,k));
-  hemi.intensity = a.hi + (b.hi-a.hi)*k;
-  sun.color.copy(lerpHex(a.sc,b.sc,k)); sun.intensity = a.si + (b.si-a.si)*k;
+  hemi.intensity = (a.hi + (b.hi-a.hi)*k)*0.68;
+  sun.color.copy(lerpHex(a.sc,b.sc,k)); sun.intensity = (a.si + (b.si-a.si)*k)*1.35;
   const el = a.sunEl + (b.sunEl-a.sunEl)*k;
   const sc = lerpHex(a.sunCol,b.sunCol,k);
   sunGlow.material.color.copy(sc); sunDisc.material.color.copy(sc).lerp(_b.setHex(0xffffff),0.6);
@@ -393,19 +449,19 @@ function scrolling(tex, tile){ scrollTex.push([tex, tile]); return tex; }
 
 // concrete platform
 const concreteTex = scrolling(canvasTex(256,256,(ctx,w,h)=>{
-  ctx.fillStyle = '#a9aeb3'; ctx.fillRect(0,0,w,h);
-  noiseDots(ctx,w,h,2600,140,190,2);
+  ctx.fillStyle = '#b9c2cc'; ctx.fillRect(0,0,w,h);
+  noiseDots(ctx,w,h,500,160,182,3);
   for(let i=0;i<8;i++){ ctx.fillStyle='rgba(90,95,100,0.07)'; ctx.fillRect(Math.random()*w,Math.random()*h,rand(20,70),rand(20,70)); }
   ctx.fillStyle = 'rgba(70,76,84,0.55)';
   ctx.fillRect(0,0,w,3); ctx.fillRect(0,0,3,h); ctx.fillRect(0,h/2,w,2); ctx.fillRect(w/2,0,2,h);
 }, 120/8, 270/8), 8);
-const ground = new THREE.Mesh(box(120,0.2,270), new THREE.MeshLambertMaterial({map:concreteTex}));
+const ground = new THREE.Mesh(box(120,0.2,270), toon({map:concreteTex}));
 ground.position.set(0,-0.1,-110); world.add(ground);
 
 // gravel track bed with sleepers baked into the texture (scrolls)
 const bedTex = scrolling(canvasTex(128,256,(ctx,w,h)=>{
-  ctx.fillStyle = '#7d7771'; ctx.fillRect(0,0,w,h);
-  noiseDots(ctx,w,h,5200,92,150,1); noiseDots(ctx,w,h,900,60,84,2);
+  ctx.fillStyle = '#7a736b'; ctx.fillRect(0,0,w,h);
+  noiseDots(ctx,w,h,260,112,138,5);
   [0, h/2].forEach(y0 => {
     ctx.fillStyle = '#4d3727'; ctx.fillRect(w*0.08, y0+4, w*0.84, 20);
     ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(w*0.08, y0+22, w*0.84, 4);
@@ -413,7 +469,7 @@ const bedTex = scrolling(canvasTex(128,256,(ctx,w,h)=>{
     ctx.fillStyle = '#9aa1a8'; [0.21,0.79].forEach(fx => ctx.fillRect(w*fx-7, y0+5, 14, 18));   // rail plates
   });
 }, 1, 270/5), 5);
-const bedGeo = box(1.9,0.22,270), bedMat = new THREE.MeshLambertMaterial({map:bedTex});
+const bedGeo = box(1.9,0.22,270), bedMat = toon({map:bedTex});
 LANES.forEach(x => { const b = new THREE.Mesh(bedGeo, bedMat); b.position.set(x,-0.09,-110); world.add(b); });
 
 // rails (merged)
@@ -431,7 +487,7 @@ const hazardTex = scrolling(canvasTex(32,128,(ctx,w,h)=>{
   for(let y=-w; y<h+w; y+=h/2){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y-w); ctx.lineTo(w,y-w+h/4); ctx.lineTo(0,y+h/4); ctx.fill(); }
 }, 1, 270/1.12), 1.12);
 const divSide = mat(0xe9b616);
-const divMats = [divSide,divSide,new THREE.MeshLambertMaterial({map:hazardTex}),divSide,divSide,divSide];
+const divMats = [divSide,divSide,toon({map:hazardTex}),divSide,divSide,divSide];
 const divGeo = box(0.28,0.3,270);
 [-1.5*LANE, -0.5*LANE, 0.5*LANE, 1.5*LANE].forEach(x => {
   const d = new THREE.Mesh(divGeo, divMats); d.position.set(x,0.05,-110); world.add(d);
@@ -440,7 +496,7 @@ const divGeo = box(0.28,0.3,270);
 // =====================================================================
 //  city: near buildings (windows texture, lit at night), far skyline, props
 // =====================================================================
-const palette = [0xff9fb2,0xffbe76,0xffe27a,0x8bdc8f,0x74b3ff,0xc39bff,0xff8585,0x79dfee,0xf2a6ff,0xffcf9e];
+const palette = [0xff7f9c,0xffa94d,0xffd93d,0x5fd97a,0x4d9bff,0xa97bff,0xff6363,0x3fd5e8,0xf283ff,0xffb07a];
 function windowTextures(cols, rows){
   const W = 128, H = 256, cw = W/cols, ch = H/rows;
   const lit = []; for(let r=0;r<rows;r++){ lit[r] = []; for(let c=0;c<cols;c++) lit[r][c] = Math.random() < 0.55; }
@@ -495,10 +551,10 @@ function makeBuilding(far){
   const h = far ? 3*Math.round(rand(10,16)) : 3*Math.round(rand(3,8));
   const cols = Math.max(2, Math.round(w/1.7)), rows = Math.max(2, Math.round(h/3));
   const t = windowTextures(cols, rows);
-  const m = new THREE.MeshLambertMaterial({map:t.diffuse, emissiveMap:t.emissive, emissive:0x000000, color:pick(palette)});
+  const m = toon({map:t.diffuse, emissiveMap:t.emissive, emissive:0x000000, color:pick(palette)});
   windowMats.push(m);
   const g = new THREE.Group();
-  const body = new THREE.Mesh(box(w,h,d), m); body.position.y = h/2; g.add(body);
+  const body = new THREE.Mesh(box(w,h,d), m); body.position.y = h/2; if(!far) outlined(body); g.add(body);
   g.add(new THREE.Mesh(mergeParts(roofParts(w,d,h)), vcMat));
   g.userData.w = w;
   return g;
@@ -549,7 +605,7 @@ for(let side=-1; side<=1; side+=2){
       const sp = new THREE.Sprite(lampSpriteMat); sp.scale.set(3.2,3.2,1); sp.position.set(1.0,3.4,0); g.add(sp);
       g.scale.x = -side;       // arm reaches over the tracks
     } else {
-      g.add(new THREE.Mesh(treeGeo, vcMat)); g.rotation.y = rand(0,6.28);
+      g.add(outlined(new THREE.Mesh(treeGeo, vcMat))); g.rotation.y = rand(0,6.28);
     }
     g.position.set(side*5.3, 0, 8 - i*PROP_STEP - (side>0?6:0));
     world.add(g); props.push(g);
@@ -561,38 +617,96 @@ for(let side=-1; side<=1; side+=2){
 // =====================================================================
 const player = new THREE.Group(); scene.add(player);
 const body = new THREE.Group(); player.add(body);
-const HOODIE = 0x2f6bff, SKIN = 0xf1c27d, JEANS = 0x2b3a67, SHOE = 0xe63946;
-
-body.add(new THREE.Mesh(mergeParts([
-  P(cyl(0.36,0.33,0.85,10), HOODIE, 0, 1.1, 0, {sz:0.62}),
+const SKIN = 0xf1c27d;
+// two looks: same skeleton, different outfit and hair
+const LOOKS = {
+  boy:  {hoodie:0x2f6bff, band:0x1f4fc2, pack:0xffc300, pack2:0xe09f00, pack3:0xffd84d, pants:0x2b3a67, shoe:0xe63946, sole:0xffffff, head:'cap'},
+  girl: {hoodie:0xff5fa2, band:0xd63d86, pack:0x2ec4b6, pack2:0x1a9e92, pack3:0x6ee7dc, pants:0x5b3fa0, shoe:0xffffff, sole:0xff5fa2, head:'pony'}
+};
+const torsoParts = L => [
+  P(cyl(0.36,0.33,0.85,10), L.hoodie, 0, 1.1, 0, {sz:0.62}),
   P(cyl(0.375,0.375,0.1,10), 0xffffff, 0, 1.22, 0, {sz:0.64}),
-  P(cyl(0.345,0.345,0.1,10), 0x1f4fc2, 0, 0.7, 0, {sz:0.64}),
-  P(sph(0.23,8,6), HOODIE, 0, 1.55, 0.17, {sz:0.8}),                       // hood
-  P(box(0.5,0.55,0.22), 0xffc300, 0, 1.15, 0.31),                          // backpack
-  P(box(0.4,0.22,0.08), 0xe09f00, 0, 0.98, 0.44),
-  P(box(0.46,0.05,0.2), 0xffd84d, 0, 1.45, 0.31),
+  P(cyl(0.345,0.345,0.1,10), L.band, 0, 0.7, 0, {sz:0.64}),
+  P(sph(0.23,8,6), L.hoodie, 0, 1.55, 0.17, {sz:0.8}),                       // hood
+  P(box(0.5,0.55,0.22), L.pack, 0, 1.15, 0.31),                              // backpack
+  P(box(0.4,0.22,0.08), L.pack2, 0, 0.98, 0.44),
+  P(box(0.46,0.05,0.2), L.pack3, 0, 1.45, 0.31),
   P(box(0.07,0.55,0.05), 0x2d2d2d, -0.2, 1.3, 0.12, {rx:-0.2}),
   P(box(0.07,0.55,0.05), 0x2d2d2d,  0.2, 1.3, 0.12, {rx:-0.2})
-]), vcMat));
-body.add(new THREE.Mesh(mergeParts([
-  P(sph(0.24,10,8), SKIN, 0, 1.78, 0),
-  P(new THREE.SphereGeometry(0.265,12,6,0,Math.PI*2,0,Math.PI/2), 0xff3b30, 0, 1.82, 0),   // cap
-  P(box(0.3,0.04,0.24), 0xd92b21, 0, 1.8, -0.27),                                         // brim
-  P(box(0.3,0.15,0.1), 0x4a2f1b, 0, 1.7, 0.2),                                            // hair tuft
-  P(box(0.05,0.06,0.04), 0xffffff, 0, 1.9, 0.26)                                          // cap strap clip
-]), vcMat));
-function makeLimb(parts, x, y){
+];
+const headParts = L => {
+  const p = [P(sph(0.24,10,8), SKIN, 0, 1.78, 0)];
+  if(L.head === 'cap'){
+    p.push(P(new THREE.SphereGeometry(0.265,12,6,0,Math.PI*2,0,Math.PI/2), 0xff3b30, 0, 1.82, 0));   // cap
+    p.push(P(box(0.3,0.04,0.24), 0xd92b21, 0, 1.8, -0.27));                                         // brim
+    p.push(P(box(0.3,0.15,0.1), 0x4a2f1b, 0, 1.7, 0.2));                                            // hair tuft
+    p.push(P(box(0.05,0.06,0.04), 0xffffff, 0, 1.9, 0.26));                                         // cap strap clip
+  } else {
+    const HAIR = 0x3a2318;
+    p.push(P(new THREE.SphereGeometry(0.27,12,8,0,Math.PI*2,0,Math.PI*0.62), HAIR, 0, 1.8, 0.02));   // hair cap
+    p.push(P(box(0.32,0.09,0.07), HAIR, 0, 1.92, -0.22));                                          // fringe
+    p.push(P(sph(0.07,6,5), 0xff5fa2, 0.0, 1.88, 0.27));                                           // hair tie
+    p.push(P(sph(0.12,8,6), HAIR, 0, 1.78, 0.34));                                                 // ponytail
+    p.push(P(sph(0.1,8,6),  HAIR, 0, 1.66, 0.4, {sy:1.3}));
+    p.push(P(sph(0.07,8,6), HAIR, 0, 1.54, 0.42, {sy:1.4}));
+  }
+  return p;
+};
+const legPartsOf = L => [P(cyl(0.13,0.11,0.72,8), L.pants, 0, -0.4, 0),
+                         P(box(0.25,0.14,0.38), L.shoe, 0, -0.78, -0.06),
+                         P(box(0.27,0.04,0.4), L.sole, 0, -0.83, -0.06)];
+const armPartsOf = L => [P(cyl(0.1,0.085,0.55,8), L.hoodie, 0, -0.28, 0),
+                         P(cyl(0.09,0.09,0.07,8), 0xffffff, 0, -0.55, 0),
+                         P(sph(0.09,8,6), SKIN, 0, -0.64, 0)];
+
+const torsoMesh = outlined(new THREE.Mesh(new THREE.BufferGeometry(), vcMat)); body.add(torsoMesh);
+const headMesh = outlined(new THREE.Mesh(new THREE.BufferGeometry(), vcMat));
+headMesh.scale.setScalar(1.3); headMesh.position.y = -1.55*1.3;   // big cartoon head, same neck position
+const headPivot = new THREE.Group(); headPivot.position.y = 1.55;    // pivot at the neck so the head can loll
+headPivot.add(headMesh); body.add(headPivot);
+function makeLimb(x, y){
   const g = new THREE.Group(); g.position.set(x,y,0);
-  g.add(new THREE.Mesh(mergeParts(parts), vcMat)); body.add(g); return g;
+  g.add(outlined(new THREE.Mesh(new THREE.BufferGeometry(), vcMat))); body.add(g); return g;
 }
-const legParts = [P(cyl(0.13,0.11,0.72,8), JEANS, 0, -0.4, 0),
-                  P(box(0.25,0.14,0.38), SHOE, 0, -0.78, -0.06),
-                  P(box(0.27,0.04,0.4), 0xffffff, 0, -0.83, -0.06)];
-const armParts = [P(cyl(0.1,0.085,0.55,8), HOODIE, 0, -0.28, 0),
-                  P(cyl(0.09,0.09,0.07,8), 0xffffff, 0, -0.55, 0),
-                  P(sph(0.09,8,6), SKIN, 0, -0.64, 0)];
-const legL = makeLimb(legParts,-0.17,0.85), legR = makeLimb(legParts,0.17,0.85);
-const armL = makeLimb(armParts,-0.47,1.52), armR = makeLimb(armParts,0.47,1.52);
+const legL = makeLimb(-0.17,0.85), legR = makeLimb(0.17,0.85);
+const armL = makeLimb(-0.47,1.52), armR = makeLimb(0.47,1.52);
+
+// swap the geometry of a mesh (and of its outline child)
+function setGeo(mesh, geo){
+  smoothNormals(geo);
+  if(mesh.geometry && mesh.geometry.dispose) mesh.geometry.dispose();
+  mesh.geometry = geo; mesh.children[0].geometry = geo;
+}
+let charName = 'boy';
+try { const c = localStorage.getItem('citydash_char'); if(LOOKS[c]) charName = c; } catch(e){}
+function applyLook(name){
+  charName = name; const L = LOOKS[name];
+  setGeo(torsoMesh, mergeParts(torsoParts(L)));
+  setGeo(headMesh, mergeParts(headParts(L)));
+  [legL, legR].forEach(g => setGeo(g.children[0], mergeParts(legPartsOf(L))));
+  [armL, armR].forEach(g => setGeo(g.children[0], mergeParts(armPartsOf(L))));
+  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('sel', c.dataset.c === name));
+}
+
+document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', e => {
+  applyLook(c.dataset.c); try{ localStorage.setItem('citydash_char', c.dataset.c); }catch(_){}
+  initAudio(); tone(660,0.08,'triangle',0.08,880); e.currentTarget.blur();
+}));
+applyLook(charName);
+
+// dizzy stars orbiting the head
+const starTex = canvasTex(64,64,(ctx,w,h)=>{
+  ctx.translate(w/2,h/2+2); ctx.beginPath();
+  for(let i=0;i<10;i++){ const r = i%2 ? 10 : 26, a = -Math.PI/2 + i*Math.PI/5; ctx.lineTo(Math.cos(a)*r, Math.sin(a)*r); }
+  ctx.closePath(); ctx.fillStyle = '#ffd93d'; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = '#1a1433'; ctx.lineJoin = 'round'; ctx.stroke();
+});
+starTex.wrapS = starTex.wrapT = THREE.ClampToEdgeWrapping;
+const dizzy = new THREE.Group(); dizzy.visible = false; player.add(dizzy);
+const dizzyStars = [];
+for(let i=0;i<4;i++){
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:starTex, transparent:true, fog:false}));
+  sp.scale.set(0.36,0.36,1); dizzy.add(sp); dizzyStars.push(sp);
+}
 
 // soft blob shadow under the runner
 const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.6,1.6),
@@ -656,8 +770,9 @@ const gantryGeo = (function(){
   p.push(P(box(2.02,0.12,0.42), 0x8e1b27, 0, 1.2, 0));
   [1.55,2.95].forEach(y => p.push(P(box(2.02,0.22,0.42), 0xffffff, 0, y, 0)));
   p.push(P(box(0.32,0.62,0.04), 0xffd60a, 0, 2.5, 0.22));
-  const tip = new THREE.ConeGeometry(0.5,0.5,3); tip.rotateY(Math.PI/2);
-  p.push(P(tip, 0xffd60a, 0, 2.0, 0.22, {rz:Math.PI, sz:0.12}));
+  const sh = new THREE.Shape(); sh.moveTo(-0.42,0); sh.lineTo(0.42,0); sh.lineTo(0,-0.5); sh.closePath();   // flat symmetric triangle, tip down
+  const tip = new THREE.ExtrudeGeometry(sh, {depth:0.05, bevelEnabled:false});
+  p.push(P(tip, 0xffd60a, 0, 2.2, 0.2));
   return mergeParts(p);
 })();
 const gantryLampGeo = mergeParts([P(box(0.2,0.14,0.2), 0xff3030, -0.95, 3.4, 0), P(box(0.2,0.14,0.2), 0xff3030, 0.95, 3.4, 0)]);
@@ -667,28 +782,28 @@ const coinGeo = mergeParts([
   P(cyl(0.3,0.3,0.13,16),  0xffc61a, 0, 0, 0, {rx:Math.PI/2}),
   P(cyl(0.16,0.16,0.15,12), 0xffe680, 0, 0, 0, {rx:Math.PI/2})
 ]);
-const coinMat = new THREE.MeshLambertMaterial({vertexColors:true, emissive:0x6a4500});
+const coinMat = toon({vertexColors:true, emissive:0x6a4500});
 
 let obstacles = [], coins = [];
 function makeObstacle(type, lane, z){
   const g = new THREE.Group();
-  let hl = 0.4;
+  let hl = 0.4, move = 0;
   if(type==='train'){
-    g.add(new THREE.Mesh(pick(trainGeos), vcMat));
+    g.add(outlined(new THREE.Mesh(pick(trainGeos), vcMat)));
     g.add(new THREE.Mesh(trainGlowGeo, glowMat));
     hl = 4;
   } else if(type==='low'){
-    g.add(new THREE.Mesh(lowGeo, vcMat));
+    g.add(outlined(new THREE.Mesh(lowGeo, vcMat)));
     g.add(new THREE.Mesh(lowLampGeo, blinkMat));
     hl = 0.3;
   } else {
-    g.add(new THREE.Mesh(gantryGeo, vcMat));
+    g.add(outlined(new THREE.Mesh(gantryGeo, vcMat)));
     g.add(new THREE.Mesh(gantryLampGeo, blinkMat));
     hl = 0.3;
   }
   g.position.set(LANES[lane], 0, z);
   scene.add(g);
-  return {type, lane, hl, mesh:g};
+  return {type, lane, hl, move, mesh:g};
 }
 function makeCoin(lane, y, z){
   const m = new THREE.Mesh(coinGeo, coinMat);
@@ -705,10 +820,10 @@ function coinLine(lane, n, z0, y){
 const S = {
   state:'menu', speed:8, dist:0, score:0, coins:0,
   lane:1, px:0, py:0, vy:0, rolling:0, rollSpin:0, onGround:true,
-  gapAcc:0, time:0, shake:0, deadT:0, pz:0, vz:0, vx:0, dust:0, pending:[]
+  gapAcc:0, time:0, shake:0, deadT:0, pz:0, vz:0, vx:0, dust:0, pending:[], stumble:0, grace:0, stumbleObj:null, prevLane:1, avoidLane:-1, paused:false
 };
 const BASE_SPEED = 13, MAX_SPEED = 34;
-window.CityDash = {S, make:(t,l,z)=>{ obstacles.push(makeObstacle(t,l,z)); }, clear:()=>clearAll()};   // debugging hooks
+window.CityDash = {S, make:(t,l,z)=>{ const o = makeObstacle(t,l,z); obstacles.push(o); return o; }, obstacles:()=>obstacles, spawn:()=>spawnRow(), clear:()=>clearAll()};   // debugging hooks
 
 // =====================================================================
 //  particles (one Points object, additive)
@@ -751,26 +866,53 @@ function updateParticles(dt){
 // ---------- spawning ----------
 function spawnRow(zOverride){
   const z = zOverride || SPAWN_Z;
+  const avoid = S.avoidLane; S.avoidLane = -1;      // a lane that a moving train from the previous row is still passing through
   const d = Math.min(1, S.dist/1500); // difficulty 0..1
   const r = Math.random();
   const types = d<0.15 ? ['low','high','train'] : ['low','high','train','train'];
+  const lanePick = () => { let l; do { l = Math.floor(Math.random()*3); } while(l === avoid); return l; };
   if(r < 0.22){
-    coinLine(Math.floor(Math.random()*3), 6, z+4);
+    coinLine(lanePick(), 6, z+4);
   } else if(r < 0.55){
-    const l = Math.floor(Math.random()*3), t = pick(types);
+    const l = lanePick(), t = pick(types);
     S.pending.push(makeObstacle(t,l,z));
-    const o = (l + 1 + Math.floor(Math.random()*2)) % 3;
+    const o = avoid >= 0 && avoid !== l ? 3 - l - avoid : (l + 1 + Math.floor(Math.random()*2)) % 3;
     coinLine(o, 5, z+3);
     if(t==='low') for(let i=0;i<3;i++) makeCoin(l, 1.2 + Math.sin(i/2*Math.PI)*0.9, z+1.6-i*1.6);
-  } else if(r < 0.82 || d < 0.1){
-    const free = Math.floor(Math.random()*3);
+  } else if(r < 0.82 || d < 0.1 || avoid >= 0){
+    const free = avoid >= 0 ? avoid : Math.floor(Math.random()*3);
     for(let l=0;l<3;l++) if(l!==free) S.pending.push(makeObstacle(pick(types),l,z));
-    coinLine(free, 5, z+3);
+    if(avoid < 0) coinLine(free, 5, z+3);
   } else {
     const safe = Math.floor(Math.random()*3);
     for(let l=0;l<3;l++) S.pending.push(makeObstacle(l===safe ? pick(['low','high']) : pick(types),l,z));
   }
+  // Sometimes one train of the row drives toward you on its own. It starts further away so that it
+  // reaches you at the same moment a standing train of this row would: the row stays fair and avoidable.
+  if(S.dist > 150 && Math.random() < 0.4){
+    const trains = S.pending.filter(o => o.type === 'train');
+    if(trains.length){
+      const o = pick(trains);
+      o.move = rand(6,9);
+      o.mesh.position.z = z*(S.speed + o.move)/S.speed;
+      o.mesh.children[1].material = blinkMat;          // flashing headlights = warning
+      S.avoidLane = o.lane;                            // keep its lane clear in the next row (it overtakes that row's objects)
+    }
+  }
   obstacles.push(...S.pending); S.pending.length = 0;
+}
+
+// ---------- side bump: stumble and get dizzy instead of crashing ----------
+function stumbleOff(o){
+  S.stumble = 1.6; S.grace = 0.35; S.stumbleObj = o;
+  // bounce back to the lane we came from (or away from the train)
+  let back = S.prevLane;
+  if(back === o.lane) back = clamp(S.lane + (S.px < o.mesh.position.x ? -1 : 1), 0, 2);
+  S.lane = back;
+  S.speed = Math.max(S.speed*0.85, Math.min(S.speed, BASE_SPEED));
+  S.shake = 0.3;
+  tone(320,0.35,'sine',0.14,110); tone(180,0.25,'triangle',0.1,90);
+  emit(S.px, 1.2, 0.1, 10, {c:0xffe27a, spread:2.5, vy:1.5, life:0.5, g:5});
 }
 
 // ---------- game flow ----------
@@ -782,8 +924,9 @@ function startGame(){
   duck = 1; initAudio(); applyVolumes();
   clearAll();
   Object.assign(S, {state:'play', speed:BASE_SPEED, dist:0, score:0, coins:0, lane:1, px:0, py:0, vy:0,
-    rolling:0, rollSpin:0, onGround:true, gapAcc:0, time:0, shake:0, pz:0, vz:0, vx:0});
+    rolling:0, rollSpin:0, onGround:true, gapAcc:0, time:0, shake:0, pz:0, vz:0, vx:0, stumble:0, grace:0, stumbleObj:null, prevLane:1, avoidLane:-1});
   player.position.set(0,0,0); body.rotation.set(0,0,0); body.scale.set(1,1,1); body.position.set(0,0,0);
+  S.paused = false; $('pauseOverlay').classList.add('hidden');
   spawnRow(-38);   // first obstacles show up within ~3 seconds
   $('overlay').classList.add('hidden');
   $('coinN').textContent = 0; $('score').textContent = 0;
@@ -792,7 +935,8 @@ function endGame(o){
   S.state = 'dead'; S.deadT = 0; S.shake = 0.5;
   // stop the player from sinking into the obstacle: slide the whole scene back so its front face touches the player
   const front = o.mesh.position.z + o.hl;
-  if(front > -0.3){
+  const sideCrash = o.type==='train' && front > 0.9;     // crashed into the side: don't teleport the train
+  if(!sideCrash && front > -0.3){
     const shift = -0.3 - front;
     obstacles.forEach(q => q.mesh.position.z += shift);
     coins.forEach(q => q.mesh.position.z += shift);
@@ -818,18 +962,30 @@ function endGame(o){
 }
 $('play').addEventListener('click', startGame);
 
+// ---------- pause ----------
+function setPaused(p){
+  if(p === S.paused || (p && S.state !== 'play')) return;
+  S.paused = p;
+  $('pauseOverlay').classList.toggle('hidden', !p);
+  if(actx){ if(p) actx.suspend(); else actx.resume(); }
+  if(!p) last = 0;
+}
+$('btnPause').addEventListener('click', e => { setPaused(true); e.currentTarget.blur(); });
+$('resume').addEventListener('click', () => setPaused(false));
+$('restart').addEventListener('click', startGame);
+
 // ---------- input ----------
 function moveLane(dir){
-  if(S.state !== 'play') return;
+  if(S.state !== 'play' || S.paused) return;
   const n = Math.max(0, Math.min(2, S.lane + dir));
-  if(n !== S.lane){ S.lane = n; sfx.lane(); }
+  if(n !== S.lane){ S.prevLane = S.lane; S.lane = n; sfx.lane(); }
 }
 function jump(){
-  if(S.state !== 'play') return;
+  if(S.state !== 'play' || S.paused) return;
   if(S.onGround){ S.vy = JUMP_V; S.onGround = false; S.rolling = 0; sfx.jump(); emit(S.px,0.1,0.2,6,{c:0xb4bac2,spread:1.2,vy:0.8,vz:S.speed*0.4,life:0.4,g:1}); }
 }
 function roll(){
-  if(S.state !== 'play') return;
+  if(S.state !== 'play' || S.paused) return;
   if(!S.onGround) S.vy = -22;            // fast fall
   if(S.rolling <= 0){ S.rolling = 0.6; S.rollSpin = 0; sfx.roll(); }
 }
@@ -839,6 +995,8 @@ window.addEventListener('keydown', e => {
   else if(k==='ArrowRight'||k==='d'||k==='D') moveLane(1);
   else if(k==='ArrowUp'||k==='w'||k==='W'||k===' ') { jump(); if(k===' ') e.preventDefault(); }
   else if(k==='ArrowDown'||k==='s'||k==='S') roll();
+  else if(k==='p'||k==='P'||k==='Escape') setPaused(!S.paused);
+  else if(k==='Enter' && S.paused) setPaused(false);
   else if(k==='Enter' && S.state!=='play' && !$('overlay').classList.contains('hidden')) startGame();
   if(k.startsWith('Arrow')) e.preventDefault();
 });
@@ -860,8 +1018,9 @@ canvas.addEventListener('pointercancel', endSw);
 document.addEventListener('touchmove', e => e.preventDefault(), {passive:false});
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('visibilitychange', () => {
-  if(document.hidden) last = 0;
-  if(actx){ if(document.hidden) actx.suspend(); else actx.resume(); }
+  last = 0;
+  if(document.hidden){ if(S.state === 'play') setPaused(true); if(actx) actx.suspend(); }   // auto-pause when you leave the tab
+  else if(actx && !S.paused) actx.resume();
 });
 
 // =====================================================================
@@ -872,6 +1031,9 @@ function update(dt){
   S.time += dt;
   if(S.state === 'play'){
     S.speed = Math.min(MAX_SPEED, S.speed + 0.18*dt);
+    if(S.stumble > 0) S.stumble -= dt;
+    if(S.grace > 0) S.grace -= dt;
+    S.shake = Math.max(0, S.shake - dt);
     const dz = S.speed*dt;
     S.dist += dz; S.score += dz*0.5;
 
@@ -898,7 +1060,7 @@ function update(dt){
     const h = S.rolling > 0 ? 0.9 : 1.8;
     for(let i=obstacles.length-1;i>=0;i--){
       const o = obstacles[i];
-      o.mesh.position.z += dz;
+      o.mesh.position.z += dz + o.move*dt;
       const oz = o.mesh.position.z;
       if(oz > DESPAWN_Z){ scene.remove(o.mesh); obstacles.splice(i,1); continue; }
       if(Math.abs(oz) < o.hl + 0.35 && Math.abs(o.mesh.position.x - S.px) < 0.95 - PLAYER_HALF_W + 0.2){
@@ -906,7 +1068,12 @@ function update(dt){
         if(o.type==='train') hit = S.py < 3.0;
         else if(o.type==='low') hit = S.py < 0.9;
         else hit = (S.py + h > 1.2) && S.py < 3.3;
-        if(hit && !S.god){ endGame(o); break; }
+        if(hit && !S.god){
+          const side = o.type==='train' && (oz + o.hl) > 0.9;     // the train's front has already passed us: we steered into its side
+          if(side && S.stumble <= 0){ stumbleOff(o); }
+          else if(side && S.grace > 0 && o === S.stumbleObj){ /* still untangling from this train */ }
+          else { endGame(o); break; }
+        }
       }
     }
     for(let i=coins.length-1;i>=0;i--){
@@ -961,9 +1128,18 @@ function update(dt){
   armL.rotation.x = -sw1*0.8; armR.rotation.x = sw1*0.8;
   if(!S.onGround && S.state==='play'){ armL.rotation.x = armR.rotation.x = -2.4; legL.rotation.x = -0.5; legR.rotation.x = 0.5; }
   const lean = (LANES[S.lane]-S.px)*0.15;
+  const dz_k = S.state==='play' && S.stumble>0 ? Math.min(1, S.stumble/0.5) : 0;   // fades out at the end of the stumble
   const pz = S.state==='dead' ? S.pz : 0;
   player.position.set(S.px, S.py, pz);
   body.rotation.z = -lean;
+  if(dz_k > 0){
+    // dizzy: sway side to side, head lolling, arms drooping
+    const w = Math.sin(S.time*11);
+    body.rotation.z += w*0.28*dz_k; headPivot.rotation.z = Math.sin(S.time*7+1)*0.35*dz_k; headPivot.rotation.x = 0.15*dz_k;
+    armL.rotation.x = armR.rotation.x = 0.35*dz_k + Math.sin(S.time*11)*0.25*dz_k;
+    armL.rotation.z = 0.35*dz_k; armR.rotation.z = -0.35*dz_k;
+    legL.rotation.x *= 0.6; legR.rotation.x *= 0.6;
+  } else { headPivot.rotation.z = 0; headPivot.rotation.x = 0; }
   if(S.rolling > 0){
     // duck: squash toward the feet and lean forward; never rotates below the ground
     const t = S.rollSpin;                       // 0..1 over the slide
@@ -981,7 +1157,18 @@ function update(dt){
     body.position.y = 0.12*f; body.scale.y = 1;
     armL.rotation.x = armR.rotation.x = 2.4*f; legL.rotation.x = -0.3*f; legR.rotation.x = 0.4*f;
     armL.rotation.z = 0.5*f; armR.rotation.z = -0.5*f;
-  } else { armL.rotation.z = armR.rotation.z = 0; }
+  } else if(dz_k <= 0){ armL.rotation.z = armR.rotation.z = 0; }
+
+  // dizzy stars
+  dizzy.visible = S.state==='play' && S.stumble > 0;
+  if(dizzy.visible){
+    const fade = Math.min(1, S.stumble/0.4);
+    dizzyStars.forEach((sp,i) => {
+      const a = S.time*7 + i*Math.PI/2;
+      sp.position.set(Math.cos(a)*0.5, 2.6 + Math.sin(S.time*5+i)*0.05, Math.sin(a)*0.5);
+      sp.scale.setScalar(0.46*fade); sp.material.rotation = S.time*3;
+    });
+  }
 
   // blob shadow
   const sh = 1/(1 + S.py*0.6);
@@ -1003,13 +1190,15 @@ function update(dt){
 }
 
 // ---------- main loop (+ adaptive resolution for slower phones) ----------
-let last = 0, fAcc = 0, fN = 0;
+let last = 0, fAcc = 0, fN = 0, pauseBtnShown = false;
 function frame(ts){
   requestAnimationFrame(frame);
   if(!last) last = ts;
   const raw = (ts - last)/1000;
   const dt = Math.min(0.05, raw); last = ts;
-  update(dt);
+  if(!S.paused) update(dt);
+  const showPause = S.state==='play' && !S.paused;
+  if(showPause !== pauseBtnShown){ pauseBtnShown = showPause; $('btnPause').style.display = showPause ? 'flex' : 'none'; }
   renderer.render(scene, camera);
   if(raw > 0 && raw < 0.5){
     fAcc += raw; fN++;
