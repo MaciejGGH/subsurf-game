@@ -142,7 +142,7 @@ function makeLoopBuffer(buf){
 function loadTrack(){
   if(trackLoading || trackSrc || !actx) return;
   trackLoading = true;
-  fetch(TRACK_URL).then(r => { if(!r.ok) throw 0; return r.arrayBuffer(); })
+  fetch(TRACK_URL).then(r => { if(!r.ok) throw new Error('HTTP '+r.status); return r.arrayBuffer(); })
     .then(ab => new Promise((res, rej) => actx.decodeAudioData(ab, res, rej)))
     .then(buf => {
       const src = actx.createBufferSource();
@@ -151,7 +151,7 @@ function loadTrack(){
       trackSrc = src;
       if(mTimer){ clearInterval(mTimer); mTimer = null; }   // retire the chiptune
     })
-    .catch(() => { trackLoading = false; });                 // keep the chiptune
+    .catch(err => { trackLoading = false; console.warn('[music] could not load', TRACK_URL, '- using chiptune fallback.', err || ''); });   // keep the chiptune
 }
 function setToggle(btn, on){ btn.classList.toggle('off', !on); }
 setToggle($('btnMusic'), musicOn); setToggle($('btnSfx'), sfxOn);
