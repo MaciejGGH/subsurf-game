@@ -118,21 +118,32 @@ const SPAWN_Z = -95, DESPAWN_Z = 10;
 // ---------- world: ground, rails, buildings ----------
 const world = new THREE.Group(); scene.add(world);
 
-const ground = new THREE.Mesh(box(60,0.2,260), mat(0x6c7a89));
+const ground = new THREE.Mesh(box(60,0.2,260), mat(0x4f6b4a));
 ground.position.set(0,-0.1,-100); world.add(ground);
-const bed = new THREE.Mesh(box(LANE*3+1.2,0.22,260), mat(0x3d4552));
-bed.position.set(0,-0.09,-100); world.add(bed);
-LANES.forEach(x => [-0.55,0.55].forEach(dx => {
-  const rail = new THREE.Mesh(box(0.1,0.12,260), mat(0xc9d1d9));
-  rail.position.set(x+dx,0.05,-100); world.add(rail);
-}));
+// three separate track beds with raised concrete dividers between them
+const bedGeo = box(1.9,0.22,260), bedMat = mat(0x8a7f72);
+LANES.forEach(x => {
+  const bed = new THREE.Mesh(bedGeo, bedMat);
+  bed.position.set(x,-0.09,-100); world.add(bed);
+  [-0.55,0.55].forEach(dx => {
+    const rail = new THREE.Mesh(box(0.1,0.12,260), mat(0xdfe6ee));
+    rail.position.set(x+dx,0.05,-100); world.add(rail);
+  });
+});
+const divGeo = box(0.28,0.3,260), divMat = mat(0xf2d64b);
+[-1.5*LANE, -0.5*LANE, 0.5*LANE, 1.5*LANE].forEach(x => {
+  const d = new THREE.Mesh(divGeo, divMat);
+  d.position.set(x,0.05,-100); world.add(d);
+});
 
 const SLEEP_GAP = 2.5, SLEEP_N = 56;
 const sleepers = [];
-const sleepGeo = box(LANE*3+0.4,0.08,0.35), sleepMat = mat(0x5b4636);
+const sleepGeo = box(1.6,0.08,0.35), sleepMat = mat(0x4a3526);
 for(let i=0;i<SLEEP_N;i++){
-  const m = new THREE.Mesh(sleepGeo, sleepMat);
-  m.position.set(0,0.03,10 - i*SLEEP_GAP); world.add(m); sleepers.push(m);
+  LANES.forEach(x => {
+    const m = new THREE.Mesh(sleepGeo, sleepMat);
+    m.position.set(x,0.03,10 - i*SLEEP_GAP); world.add(m); sleepers.push(m);
+  });
 }
 
 const BUILD_N = 22, BUILD_SPAN = BUILD_N/2*9; // per side
