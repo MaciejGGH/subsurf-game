@@ -2,6 +2,9 @@
 
 Newest changes first. Add a new entry at the top with each update.
 
+## Code split into files
+- The game is no longer one big `index.html`. Styles are in `css/style.css` and the code is in six files under `js/`. The game itself plays exactly the same.
+
 ## Real music
 - The game now plays the track `music/rock_rythm.mp3`. Silence at its start and end is trimmed and the ending fades into the beginning, so the loop has no gap or click.
 - The generated chiptune still plays while the track loads, and stays as the fallback if the file can't be loaded.

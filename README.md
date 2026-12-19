@@ -30,14 +30,17 @@ Open `index.html` in a browser. It loads Three.js from a CDN, so you need an int
 
 ## Publish (GitHub Pages)
 
-1. Upload `index.html` to the repository (**Add file → Upload files**).
+1. Push the whole project to the repository: `index.html`, plus the `css/`, `js/` and `music/` folders.
 2. Go to **Settings → Pages**, choose **Deploy from a branch**, branch `main`, folder `/ (root)`, and click **Save**.
 3. After a minute the game is live at the URL above.
-4. To update the game, upload the new `index.html` the same way.
+4. To update the game, commit and push the changed files.
 
 ## Project layout
 
-- `index.html` contains the whole game: HTML, CSS and JavaScript.
+- `index.html` holds the page markup and loads the files below.
+- `css/style.css` has all the styling.
+- `js/` has the game code, loaded in this order (they share one global scope, so order matters):
+  `core.js` (helpers, audio), `scene.js` (renderer, toolkit, time of day), `world.js` (ground, city), `player.js` (runner, shop), `objects.js` (obstacles, state), `game.js` (spawning, input, update loop).
 - `README.md` is this file.
 - `WHATSNEW.md` is the changelog, updated with every change.
 
