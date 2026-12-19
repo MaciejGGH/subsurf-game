@@ -115,8 +115,8 @@ function startMusic(){
 
 // ---------- music: recorded track (music/rock_rythm.mp3), looped seamlessly.
 // The chiptune above plays until the file has loaded and stays as the fallback if it can't.
-const TRACK_URL = 'music/rock_rythm.mp3', TRACK_FADE = 2.0;   // seconds of tail<->head crossfade
-let trackSrc = null, trackLoading = false;
+const TRACK_URL = 'music/rock_rythm.mp3', TRACK_URL_XMAS = 'music/rock_christmas.mp3', TRACK_FADE = 2.0;   // seconds of tail<->head crossfade
+let trackSrc = null, trackPlaying = null;
 function makeLoopBuffer(buf){
   const sr = buf.sampleRate, ch = buf.numberOfChannels, n = buf.length;
   const data = []; for(let c=0;c<ch;c++) data.push(buf.getChannelData(c));
@@ -139,19 +139,27 @@ function makeLoopBuffer(buf){
   }
   return out;
 }
+const trackUrl = () => XMAS ? TRACK_URL_XMAS : TRACK_URL;
+const trackBufs = {}, trackPending = {};
+function playTrack(url, buf){
+  if(url !== trackUrl() || url === trackPlaying) return;             // theme changed while it was loading
+  if(trackSrc){ try{ trackSrc.stop(); }catch(_){} trackSrc.disconnect(); trackSrc = null; }
+  const src = actx.createBufferSource();
+  src.buffer = buf; src.loop = true;
+  src.connect(musicGain); src.start();
+  trackSrc = src; trackPlaying = url;
+  if(mTimer){ clearInterval(mTimer); mTimer = null; }   // retire the chiptune
+}
 function loadTrack(){
-  if(trackLoading || trackSrc || !actx) return;
-  trackLoading = true;
-  fetch(TRACK_URL).then(r => { if(!r.ok) throw new Error('HTTP '+r.status); return r.arrayBuffer(); })
+  if(!actx) return;
+  const url = trackUrl();
+  if(trackBufs[url]){ playTrack(url, trackBufs[url]); return; }
+  if(trackPending[url]) return;
+  trackPending[url] = true;
+  fetch(url).then(r => { if(!r.ok) throw new Error('HTTP '+r.status); return r.arrayBuffer(); })
     .then(ab => new Promise((res, rej) => actx.decodeAudioData(ab, res, rej)))
-    .then(buf => {
-      const src = actx.createBufferSource();
-      src.buffer = makeLoopBuffer(buf); src.loop = true;
-      src.connect(musicGain); src.start();
-      trackSrc = src;
-      if(mTimer){ clearInterval(mTimer); mTimer = null; }   // retire the chiptune
-    })
-    .catch(err => { trackLoading = false; console.warn('[music] could not load', TRACK_URL, '- using chiptune fallback.', err || ''); });   // keep the chiptune
+    .then(buf => { trackBufs[url] = makeLoopBuffer(buf); trackPending[url] = false; playTrack(url, trackBufs[url]); })
+    .catch(err => { trackPending[url] = false; console.warn('[music] could not load', url, '- using chiptune fallback.', err || ''); });   // keep the chiptune
 }
 function setToggle(btn, on){ btn.classList.toggle('off', !on); }
 setToggle($('btnMusic'), musicOn); setToggle($('btnSfx'), sfxOn);

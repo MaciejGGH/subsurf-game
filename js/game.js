@@ -219,7 +219,7 @@ function setTheme(on, save){
 }
 document.querySelectorAll('.tchip').forEach(c => c.addEventListener('click', e => {
   setTheme(c.dataset.t === 'xmas', true);
-  initAudio(); if(XMAS) sfx.coin(); else tone(660,0.08,'triangle',0.08,880); e.currentTarget.blur();
+  initAudio(); if(actx) loadTrack(); if(XMAS) sfx.coin(); else tone(660,0.08,'triangle',0.08,880); e.currentTarget.blur();
 }));
 
 function update(dt){

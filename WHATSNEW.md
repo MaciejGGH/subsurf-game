@@ -2,6 +2,9 @@
 
 Newest changes first. Add a new entry at the top with each update.
 
+## Christmas music
+- The Christmas theme now plays its own Christmas rock track; switching theme swaps the music too (and back to the regular track in City).
+
 ## Mobile shop scrolling fix
 - The shop item list can now be scrolled by swiping on phones and tablets.
 
