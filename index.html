@@ -48,6 +48,26 @@
     box-shadow:0 7px 0 #b8341a,0 12px 20px rgba(0,0,0,.35);cursor:pointer;touch-action:manipulation;text-shadow:0 2px 0 rgba(0,0,0,.25)}
   button:active{transform:translateY(5px);box-shadow:0 2px 0 #b8341a}
   #help{font-size:14px;opacity:.7}
+  #shop{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;gap:10px;box-sizing:border-box;color:#fff;
+    padding:calc(env(safe-area-inset-top) + 14px) 14px 0;background:linear-gradient(rgba(8,12,30,.82) 0,rgba(8,12,30,.7) 46%,rgba(8,12,30,0) 60%);pointer-events:none}
+  #shop.hidden{display:none}
+  #shop > *{pointer-events:auto}
+  #shopHead{width:100%;max-width:430px;display:flex;align-items:center;gap:12px}
+  #shopHead h2{margin:0;font-weight:400;font-size:34px;color:#ffd23f;font-style:italic;flex:1;text-shadow:0 3px 0 #e8590c}
+  #shopWallet{font-size:24px;background:rgba(10,18,40,.5);border:2px solid rgba(255,255,255,.25);border-radius:18px;padding:4px 14px}
+  #shopWallet.shake{animation:shake .35s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  #shopGrid{width:100%;max-width:430px;max-height:42vh;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:2px 2px 8px;
+    -webkit-overflow-scrolling:touch;touch-action:pan-y}
+  .card{background:rgba(20,32,70,.78);border:3px solid rgba(255,255,255,.22);border-radius:18px;padding:8px 10px;display:flex;flex-direction:column;align-items:center;gap:4px}
+  .card.on{border-color:#ffd23f;box-shadow:0 0 14px rgba(255,210,60,.45)}
+  .card .ic{font-size:30px;line-height:1.1}
+  .card .nm{font-size:16px;opacity:.95}
+  button.shopact{font-size:16px;padding:6px 14px;min-width:120px;border-radius:20px;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+  button.shopact.buy{background:linear-gradient(#37d67a,#1fae5d);box-shadow:0 3px 0 #0f6c38}
+  button.shopact.poor{background:linear-gradient(#6b7388,#4f566b);box-shadow:0 3px 0 #2c3142;opacity:.85}
+  button.shopact.own{background:linear-gradient(#5b7cc4,#3d5aa6);box-shadow:0 3px 0 #263c78}
+  button.shopact.wearing{background:linear-gradient(#ffd93d,#ffb300);color:#3a2300;text-shadow:none;box-shadow:0 3px 0 #a86f00}
   #chars{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;align-items:center}
   #charsLabel{width:100%;font-size:18px;opacity:.9;text-shadow:0 2px 0 rgba(0,0,0,.4)}
   button.chip{font-size:22px;padding:8px 24px;border-radius:30px;background:rgba(20,32,70,.65);border:3px solid rgba(255,255,255,.35);
@@ -78,7 +98,12 @@
     <button class="chip" data-c="boy">👦 Boy</button><button class="chip" data-c="girl">👧 Girl</button></div>
   <div id="sub">Swipe ← → to change lane, ↑ to jump, ↓ to roll.<br>Dodge trains, grab coins.</div>
   <button id="play">PLAY</button>
+  <button id="shopBtn" class="sec">🛍 SHOP</button>
   <div id="help">Desktop: arrow keys or WASD</div>
+</div>
+<div id="shop" class="hidden">
+  <div id="shopHead"><h2>SHOP</h2><div id="shopWallet">🪙 0</div><button id="shopBack" class="tog" aria-label="Close shop" style="font-size:22px;color:#fff">✕</button></div>
+  <div id="shopGrid"></div>
 </div>
 <div id="pauseOverlay" class="hidden">
   <h1>PAUSED</h1>
@@ -615,14 +640,15 @@ for(let side=-1; side<=1; side+=2){
 
 // station canopies: purely decorative roofs that pass over the tracks now and then
 const roofLightMat = new THREE.MeshBasicMaterial({color:0xcfd8e8});
-const ROOF_L = 40, ROOF_N = 3, ROOF_LOOP = 330;
+const ROOF_L = 110, ROOF_N = 2, ROOF_LOOP = 1400;      // one canopy roughly every 700 m
 const roofGeo = (function(){
   const p = [];
   p.push(P(box(13.2,0.3,ROOF_L), 0x56688f, 0, 5.85, -ROOF_L/2));                       // slab
   p.push(P(box(13.4,0.7,0.35), 0xffc61a, 0, 5.6, 0.1));                                  // yellow fascia at the front
   p.push(P(box(13.4,0.7,0.35), 0xffc61a, 0, 5.6, -ROOF_L-0.1));
   for(let z=-2; z>-ROOF_L; z-=4) p.push(P(box(12.8,0.35,0.4), 0x3a4766, 0, 5.55, z));    // ribs
-  [-1,1].forEach(sd => [-4,-14,-26,-36].forEach(z => {
+  const pillarZ = []; for(let z=-4; z>-ROOF_L; z-=12) pillarZ.push(z);
+  [-1,1].forEach(sd => pillarZ.forEach(z => {
     p.push(P(box(0.5,5.7,0.5), 0x8d99ae, sd*6.2, 2.85, z));                             // pillars
     p.push(P(box(0.8,0.3,0.8), 0x5d6778, sd*6.2, 0.15, z));
     p.push(P(box(0.52,0.25,0.52), 0xe63946, sd*6.2, 1.2, z));                           // red band
@@ -639,7 +665,7 @@ for(let i=0;i<ROOF_N;i++){
   const g = new THREE.Group();
   g.add(outlined(new THREE.Mesh(roofGeo, vcMat)));
   g.add(new THREE.Mesh(roofLightGeo, roofLightMat));
-  g.position.z = -60 - i*ROOF_LOOP/ROOF_N;
+  g.position.z = -90 - i*ROOF_LOOP/ROOF_N;
   world.add(g); roofs.push(g);
 }
 
@@ -654,7 +680,7 @@ const LOOKS = {
   boy:  {hoodie:0x2f6bff, band:0x1f4fc2, pack:0xffc300, pack2:0xe09f00, pack3:0xffd84d, pants:0x2b3a67, shoe:0xe63946, sole:0xffffff, head:'cap'},
   girl: {hoodie:0xff5fa2, band:0xd63d86, pack:0x2ec4b6, pack2:0x1a9e92, pack3:0x6ee7dc, pants:0x5b3fa0, shoe:0xffffff, sole:0xff5fa2, head:'pony'}
 };
-const torsoParts = L => [
+const baseTorso = L => [
   P(cyl(0.36,0.33,0.85,10), L.hoodie, 0, 1.1, 0, {sz:0.62}),
   P(cyl(0.375,0.375,0.1,10), 0xffffff, 0, 1.22, 0, {sz:0.64}),
   P(cyl(0.345,0.345,0.1,10), L.band, 0, 0.7, 0, {sz:0.64}),
@@ -665,7 +691,7 @@ const torsoParts = L => [
   P(box(0.07,0.55,0.05), 0x2d2d2d, -0.2, 1.3, 0.12, {rx:-0.2}),
   P(box(0.07,0.55,0.05), 0x2d2d2d,  0.2, 1.3, 0.12, {rx:-0.2})
 ];
-const headParts = L => {
+const baseHead = L => {
   const p = [P(sph(0.24,10,8), SKIN, 0, 1.78, 0)];
   if(L.head === 'cap'){
     p.push(P(new THREE.SphereGeometry(0.265,12,6,0,Math.PI*2,0,Math.PI/2), 0xff3b30, 0, 1.82, 0));   // cap
@@ -683,12 +709,77 @@ const headParts = L => {
   }
   return p;
 };
-const legPartsOf = L => [P(cyl(0.13,0.11,0.72,8), L.pants, 0, -0.4, 0),
+const baseLegs = L => [P(cyl(0.13,0.11,0.72,8), L.pants, 0, -0.4, 0),
                          P(box(0.25,0.14,0.38), L.shoe, 0, -0.78, -0.06),
                          P(box(0.27,0.04,0.4), L.sole, 0, -0.83, -0.06)];
-const armPartsOf = L => [P(cyl(0.1,0.085,0.55,8), L.hoodie, 0, -0.28, 0),
+const baseArms = L => [P(cyl(0.1,0.085,0.55,8), L.hoodie, 0, -0.28, 0),
                          P(cyl(0.09,0.09,0.07,8), 0xffffff, 0, -0.55, 0),
                          P(sph(0.09,8,6), SKIN, 0, -0.64, 0)];
+
+// ---------- shop accessories ----------
+const ACC = [
+  {id:'party',  slot:'head',  name:'Party hat',     icon:'🎉', price:40},
+  {id:'phones', slot:'head',  name:'Headphones',    icon:'🎧', price:60},
+  {id:'crown',  slot:'head',  name:'Crown',         icon:'👑', price:150},
+  {id:'scarf',  slot:'neck',  name:'Scarf',         icon:'🧣', price:50},
+  {id:'cape',   slot:'back',  name:'Hero cape',     icon:'🦸', price:90},
+  {id:'wings',  slot:'back',  name:'Angel wings',   icon:'🕊️', price:180},
+  {id:'gloves', slot:'hands', name:'Gold gloves',   icon:'🧤', price:35},
+  {id:'gold',   slot:'feet',  name:'Gold sneakers', icon:'👟', price:120}
+];
+let wallet = 0, owned = [], eq = {};
+try {
+  wallet = +localStorage.getItem('citydash_wallet') || 0;
+  const a = JSON.parse(localStorage.getItem('citydash_acc') || '{}');
+  owned = Array.isArray(a.owned) ? a.owned : []; eq = a.eq && typeof a.eq === 'object' ? a.eq : {};
+} catch(e){}
+function saveWallet(){ try{ localStorage.setItem('citydash_wallet', wallet); }catch(_){} }
+function saveAcc(){ try{ localStorage.setItem('citydash_acc', JSON.stringify({owned, eq})); }catch(_){} }
+const GOLD = 0xffc61a;
+const torsoParts = L => {
+  const p = baseTorso(L);
+  if(eq.neck === 'scarf'){
+    p.push(P(new THREE.TorusGeometry(0.27,0.08,6,12), 0xff7a1a, 0, 1.5, 0.02, {rx:Math.PI/2, sy:0.8}));
+    p.push(P(box(0.14,0.6,0.07), 0xe85d04, 0.12, 1.2, 0.27, {rx:0.12}));
+    p.push(P(box(0.14,0.08,0.075), 0xffffff, 0.12, 1.0, 0.27, {rx:0.12}));
+  }
+  if(eq.back === 'cape'){
+    const cs = new THREE.Shape(); cs.moveTo(-0.3,0); cs.lineTo(0.3,0); cs.lineTo(0.45,-0.85); cs.lineTo(-0.45,-0.85); cs.closePath();
+    p.push(P(new THREE.ExtrudeGeometry(cs,{depth:0.05,bevelEnabled:false}), 0xd7263d, 0, 1.45, 0.46, {rx:-0.16}));
+    p.push(P(box(0.9,0.07,0.07), GOLD, 0, 0.62, 0.56, {rx:-0.16}));
+    [-1,1].forEach(sd => p.push(P(sph(0.07,6,5), GOLD, sd*0.3, 1.5, 0.4)));
+  }
+  if(eq.back === 'wings'){
+    [-1,1].forEach(sd => [[0.55,1.55,0.7,0],[0.62,1.35,0.35,1],[0.56,1.17,0.1,0]].forEach(w => {
+      p.push(P(sph(0.28,8,6), w[3] ? 0xcfe9ff : 0xffffff, sd*w[0], w[1], 0.5, {rz:sd*w[2], sx:1.6, sy:0.45, sz:0.2}));
+    }));
+  }
+  return p;
+};
+const headParts = L => {
+  const p = baseHead(L);
+  if(eq.head === 'party'){
+    p.push(P(cyl(0.01,0.2,0.42,10), 0xff4fa3, 0, 2.28, 0, {rx:0.1}));
+    p.push(P(cyl(0.205,0.205,0.04,10), 0xffd93d, 0, 2.08, 0));
+    p.push(P(sph(0.07,6,5), 0xffd93d, 0, 2.5, -0.02));
+  }
+  if(eq.head === 'phones'){
+    p.push(P(new THREE.TorusGeometry(0.33,0.035,6,14,Math.PI), 0x2d2d2d, 0, 1.78, 0));
+    [-1,1].forEach(sd => p.push(P(cyl(0.12,0.12,0.09,10), 0x00c2ff, sd*0.33, 1.78, 0, {rz:Math.PI/2})));
+  }
+  if(eq.head === 'crown'){
+    p.push(P(cyl(0.25,0.25,0.12,10), GOLD, 0, 2.12, 0));
+    for(let i=0;i<5;i++){ const a = i/5*Math.PI*2; p.push(P(cyl(0.0,0.06,0.17,4), GOLD, Math.cos(a)*0.2, 2.26, Math.sin(a)*0.2)); }
+    p.push(P(sph(0.045,6,5), 0xe63946, 0, 2.12, 0.25));
+  }
+  return p;
+};
+const legPartsOf = L => baseLegs(eq.feet === 'gold' ? Object.assign({}, L, {shoe:GOLD, sole:0xffffff}) : L);
+const armPartsOf = L => {
+  const p = baseArms(L);
+  if(eq.hands === 'gloves') p.push(P(sph(0.125,8,6), GOLD, 0, -0.64, 0));
+  return p;
+};
 
 const torsoMesh = outlined(new THREE.Mesh(new THREE.BufferGeometry(), vcMat)); body.add(torsoMesh);
 const headMesh = outlined(new THREE.Mesh(new THREE.BufferGeometry(), vcMat));
@@ -724,6 +815,52 @@ document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', e =>
   initAudio(); tone(660,0.08,'triangle',0.08,880); e.currentTarget.blur();
 }));
 applyLook(charName);
+
+// ---------- shop UI ----------
+function updateWalletLabels(){
+  $('shopBtn').textContent = '🛍 SHOP · 🪙 ' + wallet;
+  $('shopWallet').textContent = '🪙 ' + wallet;
+}
+function renderShop(){
+  const g = $('shopGrid'); g.innerHTML = '';
+  ACC.forEach(it => {
+    const has = owned.indexOf(it.id) >= 0, on = eq[it.slot] === it.id;
+    const d = document.createElement('div'); d.className = 'card' + (on ? ' on' : '');
+    const label = on ? '✓ WEARING' : has ? 'WEAR' : '🪙 ' + it.price;
+    const cls = on ? 'wearing' : has ? 'own' : (wallet >= it.price ? 'buy' : 'poor');
+    d.innerHTML = '<div class="ic">'+it.icon+'</div><div class="nm">'+it.name+'</div><button class="shopact '+cls+'" data-id="'+it.id+'">'+label+'</button>';
+    g.appendChild(d);
+  });
+  updateWalletLabels();
+}
+function shopAction(id){
+  const it = ACC.find(a => a.id === id); if(!it) return;
+  const has = owned.indexOf(id) >= 0;
+  if(!has){
+    if(wallet < it.price){ tone(150,0.2,'sawtooth',0.1,90); const w = $('shopWallet'); w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); return; }
+    wallet -= it.price; owned.push(id); eq[it.slot] = id; saveWallet();
+    tone(784,0.08,'square',0.07); setTimeout(()=>tone(1175,0.16,'square',0.07),70);
+  } else if(eq[it.slot] === id){ delete eq[it.slot]; tone(440,0.06,'triangle',0.07,330); }
+  else { eq[it.slot] = id; tone(660,0.07,'triangle',0.08,880); }
+  saveAcc(); applyLook(charName); renderShop();
+}
+$('shopGrid').addEventListener('click', e => { const b = e.target.closest('.shopact'); if(b){ initAudio(); shopAction(b.dataset.id); b.blur(); } });
+function openShop(){
+  if(S.state === 'dead'){     // back to a standing runner so the shop preview looks right
+    clearAll();
+    Object.assign(S, {state:'menu', px:0, py:0, vy:0, pz:0, vx:0, vz:0, lane:1, onGround:true, rolling:0, stumble:0, speed:8, shake:0});
+  }
+  S.shopOpen = true; renderShop();
+  $('overlay').classList.add('hidden'); $('shop').classList.remove('hidden'); $('toggles').style.display = 'none'; $('hud').style.display = 'none';
+}
+function closeShop(){
+  S.shopOpen = false; player.rotation.y = 0;
+  $('shop').classList.add('hidden'); $('overlay').classList.remove('hidden'); $('toggles').style.display = ''; $('hud').style.display = '';
+  updateWalletLabels();
+}
+$('shopBtn').addEventListener('click', () => { initAudio(); openShop(); });
+$('shopBack').addEventListener('click', closeShop);
+updateWalletLabels();
 
 // dizzy stars orbiting the head
 const starTex = canvasTex(64,64,(ctx,w,h)=>{
@@ -851,7 +988,7 @@ function coinLine(lane, n, z0, y){
 const S = {
   state:'menu', speed:8, dist:0, score:0, coins:0,
   lane:1, px:0, py:0, vy:0, rolling:0, rollSpin:0, onGround:true,
-  gapAcc:0, time:0, shake:0, deadT:0, pz:0, vz:0, vx:0, dust:0, pending:[], stumble:0, grace:0, stumbleObj:null, prevLane:1, avoidLane:-1, paused:false
+  gapAcc:0, time:0, shake:0, deadT:0, pz:0, vz:0, vx:0, dust:0, pending:[], stumble:0, grace:0, stumbleObj:null, prevLane:1, avoidLane:-1, paused:false, shopOpen:false
 };
 const BASE_SPEED = 13, MAX_SPEED = 34;
 window.CityDash = {S, make:(t,l,z)=>{ const o = makeObstacle(t,l,z); obstacles.push(o); return o; }, obstacles:()=>obstacles, spawn:()=>spawnRow(), roofs, clear:()=>clearAll()};   // debugging hooks
@@ -952,7 +1089,7 @@ function clearAll(){
   coins.forEach(c => scene.remove(c.mesh)); coins = [];
 }
 function startGame(){
-  duck = 1; initAudio(); applyVolumes();
+  duck = 1; initAudio(); applyVolumes(); player.rotation.y = 0;
   clearAll();
   Object.assign(S, {state:'play', speed:BASE_SPEED, dist:0, score:0, coins:0, lane:1, px:0, py:0, vy:0,
     rolling:0, rollSpin:0, onGround:true, gapAcc:0, time:0, shake:0, pz:0, vz:0, vx:0, stumble:0, grace:0, stumbleObj:null, prevLane:1, avoidLane:-1});
@@ -979,14 +1116,14 @@ function endGame(o){
   S.rolling = 0;
   emit(S.px, 1.1, 0.2, 22, {c:0xffd166, spread:4.5, vy:3, vz:3, life:0.7, g:9});
   emit(S.px, 1.1, 0.2, 14, {c:0xffffff, spread:3.5, vy:2, vz:4, life:0.5, g:9});
-  sfx.crash(); duck = 0.3; applyVolumes();
+  sfx.crash(); duck = 0.3; applyVolumes(); saveWallet();
   const sc = Math.floor(S.score);
   let isBest = false;
   if(sc > best){ best = sc; isBest = true; try{ localStorage.setItem('citydash_best', best); }catch(e){} }
   $('best').textContent = 'Best ' + best;
   setTimeout(() => {
     $('title').textContent = 'CRASH!';
-    $('stats').innerHTML = 'Score <b>'+sc+'</b> &nbsp;•&nbsp; Coins <b>'+S.coins+'</b>' + (isBest ? '<br>🏆 New best!' : '');
+    $('stats').innerHTML = 'Score <b>'+sc+'</b> &nbsp;•&nbsp; Coins <b>'+S.coins+'</b> &nbsp;•&nbsp; Bank <b>🪙 '+wallet+'</b>' + (isBest ? '<br>🏆 New best!' : '');
     $('play').textContent = 'PLAY AGAIN';
     $('overlay').classList.remove('hidden');
   }, 800);
@@ -1050,7 +1187,7 @@ document.addEventListener('touchmove', e => e.preventDefault(), {passive:false})
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('visibilitychange', () => {
   last = 0;
-  if(document.hidden){ if(S.state === 'play') setPaused(true); if(actx) actx.suspend(); }   // auto-pause when you leave the tab
+  if(document.hidden){ saveWallet(); if(S.state === 'play') setPaused(true); if(actx) actx.suspend(); }   // auto-pause when you leave the tab
   else if(actx && !S.paused) actx.resume();
 });
 
@@ -1114,7 +1251,7 @@ function update(dt){
       if(Math.abs(m.position.z) < 0.9 && Math.abs(m.position.x - S.px) < 0.9 &&
          c.y > S.py - 0.3 && c.y < S.py + h + 0.3){
         emit(m.position.x, m.position.y, m.position.z, 9, {c:0xffd23f, spread:2.4, vy:1.5, life:0.45, g:5, scroll:true});
-        scene.remove(m); coins.splice(i,1); S.coins++; S.score += 10; sfx.coin();
+        scene.remove(m); coins.splice(i,1); S.coins++; wallet++; S.score += 10; sfx.coin();
         $('coinN').textContent = S.coins;
         const el = $('coins'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
       }
@@ -1132,8 +1269,9 @@ function update(dt){
       S.vy -= GRAVITY*dt; S.py += S.vy*dt;
       if(S.py <= 0){ S.py = 0; S.vy = 0; S.onGround = true; }
     }
-  } else { // menu: gentle idle scroll
+  } else { // menu: gentle idle scroll (the runner turns around in the shop so you can see the outfit)
     S.speed = 8;
+    if(S.shopOpen) player.rotation.y = S.time*0.9;
     applyTimeOfDay(S.dist);
   }
 
@@ -1143,7 +1281,7 @@ function update(dt){
   nearB.forEach(b => { b.position.z += sdz; if(b.position.z > 14) b.position.z -= NEAR_LOOP; });
   farB.forEach(b  => { b.position.z += sdz*0.98; if(b.position.z > 10) b.position.z -= FAR_LOOP; });
   props.forEach(b => { b.position.z += sdz; if(b.position.z > 14) b.position.z -= PROP_LOOP; });
-  roofs.forEach(r => { r.position.z += sdz; if(r.position.z > ROOF_L + 14) r.position.z -= ROOF_LOOP + rand(-20,20); });
+  roofs.forEach(r => { r.position.z += sdz; if(r.position.z > ROOF_L + 14) r.position.z -= ROOF_LOOP + rand(-150,150); });
   clouds.forEach(c => { c.position.x += dt*1.6; if(c.position.x > 130) c.position.x = -130; });
 
   // blinking warning lights

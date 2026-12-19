@@ -21,6 +21,7 @@ Pick a Boy or Girl runner on the start screen (the choice is remembered).
 - Roll under the tall red gantries.
 - Collect coins. The game speeds up as you run.
 - Your best score is saved on your device.
+- Coins you collect go into a bank. Spend them in the **Shop** on accessories for your runner (hats, a cape, wings, gloves, sneakers and more). Purchases are saved on your device.
 - The two round buttons at the top right toggle music and sound effects. Both settings are remembered.
 
 ## Run locally
