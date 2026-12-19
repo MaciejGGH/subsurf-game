@@ -214,6 +214,7 @@ function setTheme(on, save){
   bedMat.map = on ? bedSnowTex : bedTex; bedMat.needsUpdate = true;
   santa.visible = false; santaFly = false; santaTimer = 5;
   nightNow = -1; applyTimeOfDay(S.dist);
+  applyLook(charName); renderShop();
   if(save){ try{ localStorage.setItem('citydash_theme', on ? 'xmas' : 'city'); }catch(_){} }
 }
 document.querySelectorAll('.tchip').forEach(c => c.addEventListener('click', e => {

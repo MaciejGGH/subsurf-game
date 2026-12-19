@@ -2,6 +2,14 @@
 
 Newest changes first. Add a new entry at the top with each update.
 
+## Christmas shop, round 2
+- Switching to the Christmas theme now swaps the whole shop to Christmas items (and back to the regular ones in the City theme); the look updates straight away.
+- The candy cane has a proper candy-cane icon and is now gripped in the runner's fist, pointing forward, instead of sticking through the arm.
+- Three new items: **Santa hat**, **Santa beard** and a **Gift sack** on the back.
+
+## Christmas shop
+- In the Christmas theme the shop gets three festive items: **Elf's hat** (green cone with white brim, red band and pom-pom), **Elf's ears** (pointy ears) and a **Candy cane** held in the runner's hand. They only show up, and are only worn, while the Christmas theme is on.
+
 ## Christmas theme
 - New **Theme** choice in the start menu: City or Christmas (remembered; on by default from 1 Dec to 6 Jan).
 - Snow falls all around, the ground and track bed are snowy, and roofs and station canopies wear snow caps.

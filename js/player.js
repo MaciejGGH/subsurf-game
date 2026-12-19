@@ -49,6 +49,7 @@ const baseArms = L => [P(cyl(0.1,0.085,0.55,8), L.hoodie, 0, -0.28, 0),
                          P(sph(0.09,8,6), SKIN, 0, -0.64, 0)];
 
 // ---------- shop accessories ----------
+const CANE_ICON = '<svg viewBox="0 0 32 32" width="30" height="30"><path d="M11 29V12a6 6 0 0 1 12 0v3" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M11 29V12a6 6 0 0 1 12 0v3" fill="none" stroke="#d7263d" stroke-width="5" stroke-linecap="round" stroke-dasharray="4 4"/></svg>';
 const ACC = [
   {id:'party',  slot:'head',  name:'Party hat',     icon:'🎉', price:40},
   {id:'phones', slot:'head',  name:'Headphones',    icon:'🎧', price:60},
@@ -57,8 +58,17 @@ const ACC = [
   {id:'cape',   slot:'back',  name:'Hero cape',     icon:'🦸', price:90},
   {id:'wings',  slot:'back',  name:'Angel wings',   icon:'🕊️', price:180},
   {id:'gloves', slot:'hands', name:'Gold gloves',   icon:'🧤', price:35},
-  {id:'gold',   slot:'feet',  name:'Gold sneakers', icon:'👟', price:120}
+  {id:'gold',   slot:'feet',  name:'Gold sneakers', icon:'👟', price:120},
+  // Christmas shop: replaces the regular items while the Christmas theme is on
+  {id:'elfhat',  slot:'head',  name:"Elf's hat",   icon:'🧝', price:80,  xmas:true},
+  {id:'elfears', slot:'ears',  name:"Elf's ears",  icon:'👂', price:60,  xmas:true},
+  {id:'cane',    slot:'hold',  name:'Candy cane',  icon:CANE_ICON, price:70, xmas:true},
+  {id:'santahat',slot:'head',  name:'Santa hat',   icon:'🎅', price:90,  xmas:true},
+  {id:'beard',   slot:'face',  name:'Santa beard', icon:'🧔', price:110, xmas:true},
+  {id:'sack',    slot:'back',  name:'Gift sack',   icon:'🎁', price:130, xmas:true}
 ];
+const shopItems = () => ACC.filter(it => !!it.xmas === !!XMAS);
+const worn = id => { const it = ACC.find(a => a.id === id); return !!it && eq[it.slot] === id && (!!it.xmas === !!XMAS); };
 let wallet = 0, owned = [], eq = {};
 try {
   wallet = +localStorage.getItem('citydash_wallet') || 0;
@@ -70,18 +80,24 @@ function saveAcc(){ try{ localStorage.setItem('citydash_acc', JSON.stringify({ow
 const GOLD = 0xffc61a;
 const torsoParts = L => {
   const p = baseTorso(L);
-  if(eq.neck === 'scarf'){
+  if(worn('scarf')){
     p.push(P(new THREE.TorusGeometry(0.27,0.08,6,12), 0xff7a1a, 0, 1.5, 0.02, {rx:Math.PI/2, sy:0.8}));
     p.push(P(box(0.14,0.6,0.07), 0xe85d04, 0.12, 1.2, 0.27, {rx:0.12}));
     p.push(P(box(0.14,0.08,0.075), 0xffffff, 0.12, 1.0, 0.27, {rx:0.12}));
   }
-  if(eq.back === 'cape'){
+  if(worn('sack')){
+    p.push(P(sph(0.32,10,8), 0xc1121f, 0, 0.95, 0.66, {sy:1.2, sz:0.75}));
+    p.push(P(cyl(0.1,0.1,0.1,8), GOLD, 0, 1.38, 0.64));
+    p.push(P(sph(0.1,8,6), 0xc1121f, 0, 1.5, 0.64, {sy:0.8}));
+    p.push(P(sph(0.07,6,5), 0xffffff, 0, 0.9, 0.95));
+  }
+  if(worn('cape')){
     const cs = new THREE.Shape(); cs.moveTo(-0.3,0); cs.lineTo(0.3,0); cs.lineTo(0.45,-0.85); cs.lineTo(-0.45,-0.85); cs.closePath();
     p.push(P(new THREE.ExtrudeGeometry(cs,{depth:0.05,bevelEnabled:false}), 0xd7263d, 0, 1.45, 0.46, {rx:-0.16}));
     p.push(P(box(0.9,0.07,0.07), GOLD, 0, 0.62, 0.56, {rx:-0.16}));
     [-1,1].forEach(sd => p.push(P(sph(0.07,6,5), GOLD, sd*0.3, 1.5, 0.4)));
   }
-  if(eq.back === 'wings'){
+  if(worn('wings')){
     [-1,1].forEach(sd => [[0.55,1.55,0.7,0],[0.62,1.35,0.35,1],[0.56,1.17,0.1,0]].forEach(w => {
       p.push(P(sph(0.28,8,6), w[3] ? 0xcfe9ff : 0xffffff, sd*w[0], w[1], 0.5, {rz:sd*w[2], sx:1.6, sy:0.45, sz:0.2}));
     }));
@@ -90,26 +106,58 @@ const torsoParts = L => {
 };
 const headParts = L => {
   const p = baseHead(L);
-  if(eq.head === 'party'){
+  if(worn('elfhat')){
+    const GR = 0x1f8a4c;
+    p.push(P(cyl(0.29,0.29,0.09,12), 0xffffff, 0, 2.0, 0));                       // fluffy brim
+    p.push(P(cyl(0.01,0.26,0.5,12), GR, 0, 2.26, 0.04, {rx:0.35}));               // green cone, tipped back
+    p.push(P(cyl(0.265,0.265,0.07,12), 0xd7263d, 0, 2.07, 0.0));                  // red band
+    p.push(P(sph(0.075,8,6), 0xffffff, 0, 2.5, 0.14));                            // pom-pom
+    p.push(P(sph(0.045,6,5), GOLD, 0, 2.07, -0.265));                             // little bell
+  }
+  if(worn('santahat')){
+    p.push(P(cyl(0.02,0.27,0.46,12), 0xd7263d, 0, 2.2, 0.05, {rx:0.6}));
+    p.push(P(cyl(0.3,0.3,0.1,12), 0xffffff, 0, 2.01, 0));
+    p.push(P(sph(0.09,8,6), 0xffffff, 0, 2.36, 0.22));
+  }
+  if(worn('beard')){
+    p.push(P(sph(0.2,10,8), 0xffffff, 0, 1.62, -0.12, {sy:1.15, sz:0.8}));
+    [-1,1].forEach(sd => { p.push(P(sph(0.1,8,6), 0xffffff, sd*0.12, 1.68, -0.15, {sz:0.8}));
+                           p.push(P(sph(0.07,6,5), 0xffffff, sd*0.06, 1.72, -0.25, {sx:1.5, sy:0.7})); });
+  }
+  if(worn('elfears')){
+    [-1,1].forEach(sd => {
+      p.push(P(cyl(0.0,0.075,0.34,6), SKIN, sd*0.31, 1.86, 0.0, {rz:-sd*1.05, sz:0.45}));
+      p.push(P(cyl(0.0,0.04,0.2,6), 0xf2a3a0, sd*0.285, 1.84, -0.015, {rz:-sd*1.05, sz:0.3}));
+    });
+  }
+  if(worn('party')){
     p.push(P(cyl(0.01,0.2,0.42,10), 0xff4fa3, 0, 2.28, 0, {rx:0.1}));
     p.push(P(cyl(0.205,0.205,0.04,10), 0xffd93d, 0, 2.08, 0));
     p.push(P(sph(0.07,6,5), 0xffd93d, 0, 2.5, -0.02));
   }
-  if(eq.head === 'phones'){
+  if(worn('phones')){
     p.push(P(new THREE.TorusGeometry(0.33,0.035,6,14,Math.PI), 0x2d2d2d, 0, 1.78, 0));
     [-1,1].forEach(sd => p.push(P(cyl(0.12,0.12,0.09,10), 0x00c2ff, sd*0.33, 1.78, 0, {rz:Math.PI/2})));
   }
-  if(eq.head === 'crown'){
+  if(worn('crown')){
     p.push(P(cyl(0.25,0.25,0.12,10), GOLD, 0, 2.12, 0));
     for(let i=0;i<5;i++){ const a = i/5*Math.PI*2; p.push(P(cyl(0.0,0.06,0.17,4), GOLD, Math.cos(a)*0.2, 2.26, Math.sin(a)*0.2)); }
     p.push(P(sph(0.045,6,5), 0xe63946, 0, 2.12, 0.25));
   }
   return p;
 };
-const legPartsOf = L => baseLegs(eq.feet === 'gold' ? Object.assign({}, L, {shoe:GOLD, sole:0xffffff}) : L);
-const armPartsOf = L => {
+const legPartsOf = L => baseLegs(worn('gold') ? Object.assign({}, L, {shoe:GOLD, sole:0xffffff}) : L);
+const armPartsOf = (L, right) => {
   const p = baseArms(L);
-  if(eq.hands === 'gloves') p.push(P(sph(0.125,8,6), GOLD, 0, -0.64, 0));
+  if(worn('gloves')) p.push(P(sph(0.125,8,6), GOLD, 0, -0.64, 0));
+  if(worn('cane') && right){                                                       // gripped in the fist, pointing forward and up
+    const ang = 0.45, dy = Math.sin(ang), dz = -Math.cos(ang), hy = -0.64;
+    for(let i=0;i<8;i++){ const t = -0.15 + i*0.1;
+      p.push(P(cyl(0.028,0.028,0.1), i%2 ? 0xffffff : 0xd7263d, 0, hy + dy*t, dz*t, {rx:-(Math.PI/2-ang)})); }
+    const r = 0.09, tipY = hy + dy*0.6, tipZ = dz*0.6, cy = tipY + r*Math.cos(ang), cz = tipZ + r*Math.sin(ang);
+    p.push(P(new THREE.TorusGeometry(r,0.028,6,8,Math.PI/2), 0xd7263d, 0, cy, cz, {rx:ang, ry:Math.PI/2, rz:-Math.PI/2}));
+    p.push(P(new THREE.TorusGeometry(r,0.028,6,8,Math.PI/2), 0xffffff, 0, cy, cz, {rx:ang, ry:Math.PI/2}));
+  }
   return p;
 };
 
@@ -138,7 +186,8 @@ function applyLook(name){
   setGeo(torsoMesh, mergeParts(torsoParts(L)));
   setGeo(headMesh, mergeParts(headParts(L)));
   [legL, legR].forEach(g => setGeo(g.children[0], mergeParts(legPartsOf(L))));
-  [armL, armR].forEach(g => setGeo(g.children[0], mergeParts(armPartsOf(L))));
+  setGeo(armL.children[0], mergeParts(armPartsOf(L, false)));
+  setGeo(armR.children[0], mergeParts(armPartsOf(L, true)));
   document.querySelectorAll('.chip').forEach(c => c.classList.toggle('sel', c.dataset.c === name));
 }
 
@@ -155,8 +204,8 @@ function updateWalletLabels(){
 }
 function renderShop(){
   const g = $('shopGrid'); g.innerHTML = '';
-  ACC.forEach(it => {
-    const has = owned.indexOf(it.id) >= 0, on = eq[it.slot] === it.id;
+  shopItems().forEach(it => {
+    const has = owned.indexOf(it.id) >= 0, on = worn(it.id);
     const d = document.createElement('div'); d.className = 'card' + (on ? ' on' : '');
     const label = on ? '✓ WEARING' : has ? 'WEAR' : '🪙 ' + it.price;
     const cls = on ? 'wearing' : has ? 'own' : (wallet >= it.price ? 'buy' : 'poor');
@@ -172,7 +221,7 @@ function shopAction(id){
     if(wallet < it.price){ tone(150,0.2,'sawtooth',0.1,90); const w = $('shopWallet'); w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); return; }
     wallet -= it.price; owned.push(id); eq[it.slot] = id; saveWallet();
     tone(784,0.08,'square',0.07); setTimeout(()=>tone(1175,0.16,'square',0.07),70);
-  } else if(eq[it.slot] === id){ delete eq[it.slot]; tone(440,0.06,'triangle',0.07,330); }
+  } else if(worn(id)){ delete eq[it.slot]; tone(440,0.06,'triangle',0.07,330); }
   else { eq[it.slot] = id; tone(660,0.07,'triangle',0.08,880); }
   saveAcc(); applyLook(charName); renderShop();
 }
