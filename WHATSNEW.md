@@ -2,6 +2,11 @@
 
 Newest changes first. Add a new entry at the top with each update.
 
+## Music and sound toggles
+- Added a generated chiptune music loop (bass, arpeggio, drums and a lead melody). No audio files are needed.
+- Two round buttons at the top right switch music and sound effects on or off independently. Your choice is remembered on your device.
+- The music ducks when you crash, and pauses when you leave the tab. While music is muted nothing is scheduled, so it doesn't drain the battery.
+
 ## Graphics overhaul
 - Day, sunset and night cycle as you run: a sky gradient, sun, clouds and stars, with fog and lighting that change. At night the windows light up and the street lamps glow.
 - Detailed trains with windows, roof units, a windscreen, headlights, bumpers and wheels, in five color schemes.

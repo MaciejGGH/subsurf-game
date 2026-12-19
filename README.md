@@ -17,6 +17,7 @@ A Subway Surfers-style 3D endless runner that runs in the browser, on phones inc
 - Roll under the tall red gantries.
 - Collect coins. The game speeds up as you run.
 - Your best score is saved on your device.
+- The two round buttons at the top right toggle music and sound effects. Both settings are remembered.
 
 ## Run locally
 
@@ -43,4 +44,4 @@ Open `index.html` in a browser. It loads Three.js from a CDN, so you need an int
 
 ## Ideas for later
 
-Power-ups (magnet, jetpack), character skins, missions, music, a leaderboard and a low-graphics mode.
+Power-ups (magnet, jetpack), character skins, missions, more music tracks, a leaderboard and a low-graphics mode.

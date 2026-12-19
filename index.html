@@ -41,6 +41,14 @@
     box-shadow:0 7px 0 #b8341a,0 12px 20px rgba(0,0,0,.35);cursor:pointer;touch-action:manipulation;text-shadow:0 2px 0 rgba(0,0,0,.25)}
   button:active{transform:translateY(5px);box-shadow:0 2px 0 #b8341a}
   #help{font-size:14px;opacity:.7}
+  #toggles{position:fixed;right:calc(env(safe-area-inset-right) + 14px);top:calc(env(safe-area-inset-top) + 68px);display:flex;gap:10px}
+  .tog{width:46px;height:46px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0;
+    background:rgba(10,18,40,.5);border:2px solid rgba(255,255,255,.28);box-shadow:0 3px 0 rgba(0,0,0,.35);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+  .tog:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+  .tog svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .tog .slash{display:none;stroke:#ff6b5a}
+  .tog.off svg:not(.x){opacity:.45}
+  .tog.off .slash{display:block}
 </style>
 </head>
 <body>
@@ -56,6 +64,10 @@
   <div id="sub">Swipe ← → to change lane, ↑ to jump, ↓ to roll.<br>Dodge trains, grab coins.</div>
   <button id="play">PLAY</button>
   <div id="help">Desktop: arrow keys or WASD</div>
+</div>
+<div id="toggles">
+  <button class="tog" id="btnMusic" aria-label="Toggle music" title="Music"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="slash" d="M3 3l18 18"/></svg></button>
+  <button class="tog" id="btnSfx" aria-label="Toggle sound effects" title="Sound effects"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/><path class="slash" d="M3 3l18 18"/></svg></button>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -78,23 +90,108 @@ $('best').textContent = 'Best ' + best;
 // =====================================================================
 //  audio (generated, no files)
 // =====================================================================
-let actx = null;
+let actx = null, musicGain = null, sfxGain = null, noiseBuf = null;
+let musicOn = true, sfxOn = true, duck = 1;
+try {
+  musicOn = localStorage.getItem('citydash_music') !== '0';
+  sfxOn   = localStorage.getItem('citydash_sfx') !== '0';
+} catch(e){}
+const MUSIC_LEVEL = 0.5, SFX_LEVEL = 1;
+function applyVolumes(){
+  if(!actx) return;
+  const t = actx.currentTime;
+  musicGain.gain.setTargetAtTime(musicOn ? MUSIC_LEVEL*duck : 0, t, 0.08);
+  sfxGain.gain.setTargetAtTime(sfxOn ? SFX_LEVEL : 0, t, 0.02);
+}
 function initAudio(){
   try {
-    if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)();
+    if(!actx){
+      actx = new (window.AudioContext||window.webkitAudioContext)();
+      musicGain = actx.createGain(); sfxGain = actx.createGain();
+      musicGain.connect(actx.destination); sfxGain.connect(actx.destination);
+      noiseBuf = actx.createBuffer(1, actx.sampleRate*0.5, actx.sampleRate);
+      const d = noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i] = Math.random()*2-1;
+      applyVolumes();
+    }
     if(actx.state === 'suspended') actx.resume();
+    startMusic();
   } catch(e){}
 }
 function tone(f, dur, type, vol, f2){
-  if(!actx) return;
+  if(!actx || !sfxOn) return;
   try {
     const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
     o.type = type||'square'; o.frequency.setValueAtTime(f, t);
     if(f2) o.frequency.exponentialRampToValueAtTime(f2, t+dur);
     g.gain.setValueAtTime(vol||0.08, t); g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
-    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+dur);
+    o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t+dur);
   } catch(e){}
 }
+
+// ---------- music: a generated chiptune loop (Am - F - C - G) ----------
+const BPM = 132, STEP_T = 60/BPM/4;
+const CHORDS = [[57,60,64],[53,57,60],[48,52,55],[55,59,62]];   // MIDI notes
+const PENT = [69,72,74,76,79,81];
+const LEADS = [
+  [0,-1,-1,2,-1,-1,1,-1, 3,-1,-1,2,-1,1,-1,-1],
+  [4,-1,3,-1,2,-1,-1,-1, 1,-1,2,-1,3,-1,-1,-1],
+  [0,-1,1,-1,2,-1,3,-1, 4,-1,-1,-1,3,-1,2,-1],
+  [5,-1,-1,4,-1,-1,3,-1, 2,-1,-1,-1,0,-1,-1,-1]
+];
+const mtof = m => 440*Math.pow(2,(m-69)/12);
+function mNote(t, m, dur, type, vol){
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.setValueAtTime(mtof(m), t);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t+0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  o.connect(g); g.connect(musicGain); o.start(t); o.stop(t+dur+0.02);
+}
+function mKick(t){
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.frequency.setValueAtTime(140,t); o.frequency.exponentialRampToValueAtTime(40,t+0.12);
+  g.gain.setValueAtTime(0.5,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.16);
+  o.connect(g); g.connect(musicGain); o.start(t); o.stop(t+0.18);
+}
+function mNoise(t, dur, vol, hp){
+  const src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+  src.buffer = noiseBuf; f.type = 'highpass'; f.frequency.value = hp;
+  g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  src.connect(f); f.connect(g); g.connect(musicGain); src.start(t); src.stop(t+dur);
+}
+let mStep = 0, mNext = 0, mTimer = null;
+function scheduleStep(s, t){
+  const bar = Math.floor(s/16), i = s%16, chord = CHORDS[bar%4];
+  if(i%2 === 0) mNote(t, chord[0]-24 + (i===6||i===14 ? 7 : 0), STEP_T*1.8, 'triangle', 0.3);
+  mNote(t, chord[[0,1,2,1][i%4]] + 12, STEP_T*0.85, 'square', 0.05);
+  if(i%4 === 0) mKick(t);
+  if(i === 4 || i === 12) mNoise(t, 0.13, 0.22, 1500);
+  if(i%2 === 1 || i === 10) mNoise(t, 0.04, 0.08, 7000);
+  const lead = LEADS[Math.floor(bar/2)%4][i];
+  if(bar%8 >= 2 && lead >= 0) mNote(t, PENT[lead] + (bar%4===2 ? -2 : 0), STEP_T*1.6, 'square', 0.07);
+}
+function musicTick(){
+  if(!actx || actx.state !== 'running') return;
+  if(!musicOn){ mNext = 0; return; }   // no scheduling (saves battery) while muted
+  if(mNext < actx.currentTime) mNext = actx.currentTime + 0.05;
+  while(mNext < actx.currentTime + 0.2){ scheduleStep(mStep++, mNext); mNext += STEP_T; }
+}
+function startMusic(){
+  if(mTimer || !actx) return;
+  mNext = actx.currentTime + 0.05;
+  mTimer = setInterval(musicTick, 50);
+}
+function setToggle(btn, on){ btn.classList.toggle('off', !on); }
+setToggle($('btnMusic'), musicOn); setToggle($('btnSfx'), sfxOn);
+$('btnMusic').addEventListener('click', e => {
+  musicOn = !musicOn; setToggle(e.currentTarget, musicOn);
+  try{ localStorage.setItem('citydash_music', musicOn?'1':'0'); }catch(_){}
+  initAudio(); applyVolumes(); e.currentTarget.blur();
+});
+$('btnSfx').addEventListener('click', e => {
+  sfxOn = !sfxOn; setToggle(e.currentTarget, sfxOn);
+  try{ localStorage.setItem('citydash_sfx', sfxOn?'1':'0'); }catch(_){}
+  initAudio(); applyVolumes(); if(sfxOn) sfx.coin(); e.currentTarget.blur();
+});
 const sfx = {
   coin: () => { tone(988,0.07,'square',0.06); setTimeout(()=>tone(1319,0.12,'square',0.06),60); },
   jump: () => tone(300,0.18,'sine',0.12,650),
@@ -682,7 +779,7 @@ function clearAll(){
   coins.forEach(c => scene.remove(c.mesh)); coins = [];
 }
 function startGame(){
-  initAudio();
+  duck = 1; initAudio(); applyVolumes();
   clearAll();
   Object.assign(S, {state:'play', speed:BASE_SPEED, dist:0, score:0, coins:0, lane:1, px:0, py:0, vy:0,
     rolling:0, rollSpin:0, onGround:true, gapAcc:0, time:0, shake:0, pz:0, vz:0, vx:0});
@@ -707,7 +804,7 @@ function endGame(o){
   S.rolling = 0;
   emit(S.px, 1.1, 0.2, 22, {c:0xffd166, spread:4.5, vy:3, vz:3, life:0.7, g:9});
   emit(S.px, 1.1, 0.2, 14, {c:0xffffff, spread:3.5, vy:2, vz:4, life:0.5, g:9});
-  sfx.crash();
+  sfx.crash(); duck = 0.3; applyVolumes();
   const sc = Math.floor(S.score);
   let isBest = false;
   if(sc > best){ best = sc; isBest = true; try{ localStorage.setItem('citydash_best', best); }catch(e){} }
@@ -762,7 +859,10 @@ canvas.addEventListener('pointerup', endSw);
 canvas.addEventListener('pointercancel', endSw);
 document.addEventListener('touchmove', e => e.preventDefault(), {passive:false});
 document.addEventListener('contextmenu', e => e.preventDefault());
-document.addEventListener('visibilitychange', () => { if(document.hidden) last = 0; });
+document.addEventListener('visibilitychange', () => {
+  if(document.hidden) last = 0;
+  if(actx){ if(document.hidden) actx.suspend(); else actx.resume(); }
+});
 
 // =====================================================================
 //  update
