@@ -2,6 +2,9 @@
 
 Newest changes first. Add a new entry at the top with each update.
 
+## Mobile shop scrolling fix
+- The shop item list can now be scrolled by swiping on phones and tablets.
+
 ## Christmas shop, round 2
 - Switching to the Christmas theme now swaps the whole shop to Christmas items (and back to the regular ones in the City theme); the look updates straight away.
 - The candy cane has a proper candy-cane icon and is now gripped in the runner's fist, pointing forward, instead of sticking through the arm.

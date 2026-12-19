@@ -193,7 +193,7 @@ canvas.addEventListener('pointermove', e => {
 const endSw = () => { sw = null; };
 canvas.addEventListener('pointerup', endSw);
 canvas.addEventListener('pointercancel', endSw);
-document.addEventListener('touchmove', e => e.preventDefault(), {passive:false});
+document.addEventListener('touchmove', e => { if(e.target.closest && e.target.closest('#shopGrid')) return; e.preventDefault(); }, {passive:false});
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('visibilitychange', () => {
   last = 0;
