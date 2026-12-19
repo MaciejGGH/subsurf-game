@@ -8,6 +8,7 @@ Newest changes first. Add a new entry at the top with each update.
 - Buildings, lamps and canopies are hung with twinkling string lights; lamps get wreaths and the roadside trees become decorated Christmas trees.
 - Trains are red and green with snow on the roof. Coins make a sleigh-bell jingle.
 - Every 25-45 seconds Santa's sleigh with four reindeer (Rudolph's nose glows) flies across the sky, with sleigh bells.
+- Press **1** (Christmas theme) to call Santa right away.
 - Winter sky colours for the day, sunset and night cycle.
 
 ## Code split into files

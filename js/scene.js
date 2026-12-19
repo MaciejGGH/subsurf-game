@@ -296,9 +296,9 @@ const ropeGeo = mergeParts([P(box(11.0,0.06,0.06), 0xc9a24a, -6.0, 1.7, 0.18), P
 santaPart(ropeGeo, santaMat);
 const noseX = -4.6 - 3*2.6 - 1.55;
 const nose = santaPart(new THREE.SphereGeometry(0.16,8,6), santaNoseMat); nose.position.set(noseX, 2.35, 0);
-const noseGlow = new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex, color:0xff3030, transparent:true, depthWrite:false, depthTest:false, fog:false, blending:THREE.AdditiveBlending}));
+const noseGlow = new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex, color:0xff3030, transparent:true, depthWrite:false, depthTest:true, fog:false, blending:THREE.AdditiveBlending}));
 noseGlow.scale.set(3,3,1); noseGlow.position.set(noseX, 2.35, 0.3); noseGlow.renderOrder = -4; santa.add(noseGlow);
-const sparkMat = new THREE.SpriteMaterial({map:glowTex, color:0xffe9a0, transparent:true, depthWrite:false, depthTest:false, fog:false, blending:THREE.AdditiveBlending});
+const sparkMat = new THREE.SpriteMaterial({map:glowTex, color:0xffe9a0, transparent:true, depthWrite:false, depthTest:true, fog:false, blending:THREE.AdditiveBlending});
 for(let i=0;i<8;i++){ const s = new THREE.Sprite(sparkMat); s.scale.setScalar(1.6 - i*0.15); s.position.set(2.2 + i*1.6, 0.4 + (i%2)*0.5, 0); s.renderOrder = -4; santa.add(s); }
 santa.scale.setScalar(3.2);
 skyGroup.add(santa);

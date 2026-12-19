@@ -173,6 +173,7 @@ window.addEventListener('keydown', e => {
   else if(k==='ArrowUp'||k==='w'||k==='W'||k===' ') { jump(); if(k===' ') e.preventDefault(); }
   else if(k==='ArrowDown'||k==='s'||k==='S') roll();
   else if(k==='p'||k==='P'||k==='Escape') setPaused(!S.paused);
+  else if(k==='1' && XMAS && !santaFly) santaTimer = 0;   // test: send Santa across the sky now
   else if(k==='Enter' && S.paused) setPaused(false);
   else if(k==='Enter' && S.state!=='play' && !$('overlay').classList.contains('hidden')) startGame();
   if(k.startsWith('Arrow')) e.preventDefault();
